@@ -1,0 +1,7 @@
+# Espressif ESP32-S3-BOX-3. cmake/kit_project.cmake reads target; the kit tool reads the rest.
+type: box3
+title: ESP32-S3-BOX-3
+short: BOX-3
+target: esp32s3
+display: {width: 320, height: 240}
+hardware: docs/hardware/box3

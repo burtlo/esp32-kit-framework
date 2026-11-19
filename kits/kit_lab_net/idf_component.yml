@@ -1,0 +1,17 @@
+version: "1.0.0"
+description: "Lab kit network: Wi-Fi join and HTTP to a lab server"
+dependencies:
+  idf: ">=5.4.0,<5.5.0"
+  kit_board:
+    path: "../kit_board"
+  kit_probe:
+    path: "../kit_probe"
+  # Tab5: Wi-Fi runs on the ESP32-C6 over SDIO.
+  espressif/esp_hosted:
+    version: "2.13.1"
+    rules:
+      - if: "target == esp32p4"
+  espressif/esp_wifi_remote:
+    version: "1.6.5"
+    rules:
+      - if: "target == esp32p4"

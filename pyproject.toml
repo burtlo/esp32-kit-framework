@@ -1,0 +1,18 @@
+# The kit tool as a package, so `pip install -e .` puts `kit` on PATH. kit.cmd / kit.sh work without it.
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "esp32-kit-framework"
+version = "1.0.0"
+description = "Host tools for esp32-kit-framework: boards, builds, labs, screenshots, reports"
+requires-python = ">=3.10"
+dependencies = ["esptool>=5.0,<6", "pyserial>=3.5", "PyYAML>=6.0,<7", "Pillow>=10,<12"]
+
+[project.scripts]
+kit = "kitfw.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "tools"}
+packages = ["kitfw"]

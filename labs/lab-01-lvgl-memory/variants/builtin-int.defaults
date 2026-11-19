@@ -1,0 +1,4 @@
+# The app today: LVGL's own pool, a 32 KB static array in internal RAM.
+CONFIG_LV_USE_BUILTIN_MALLOC=y
+CONFIG_LV_MEM_SIZE=32768
+CONFIG_LAB01_ALLOC_BUILTIN=y

@@ -1,0 +1,4 @@
+version: "1.0.0"
+description: "Net kit: HTTP requests with a credential, a label header, TLS and kept connections"
+dependencies:
+  idf: ">=5.4.0,<5.5.0"

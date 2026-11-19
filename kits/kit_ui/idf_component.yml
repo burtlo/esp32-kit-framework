@@ -1,0 +1,4 @@
+version: "1.0.0"
+description: "UI kit: LVGL widget helpers, themed controls, animation presets, view controllers"
+dependencies:
+  idf: ">=5.4.0,<5.5.0"

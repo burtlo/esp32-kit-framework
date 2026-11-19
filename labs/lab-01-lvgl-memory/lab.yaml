@@ -1,0 +1,13 @@
+# A lab: built on kits/kit_lab and run with kit lab (tools/kitfw/lab.py).
+# BOX-3 only: the Tab5 already gives LVGL the C library allocator and PSRAM.
+# Each variant is one place for LVGL's memory (variants/<name>.defaults);
+# kit lab matrix lab01 --board <board> runs them all and prints one table.
+document: kit-lab/v1
+name: lab01
+lab_id: LAB-01
+title: LVGL memory placement
+boards: [box3]
+variants: [builtin-int, pool-psram, psram-first, clib]
+run:
+  # Three rounds of the walk, with screenshots in the first. A scripted run stops at LAB_DONE.
+  seconds: 240

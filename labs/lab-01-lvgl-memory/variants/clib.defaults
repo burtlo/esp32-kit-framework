@@ -1,0 +1,4 @@
+# C library malloc, as the Tab5 uses. On the S3, blocks under SPIRAM_MALLOC_ALWAYSINTERNAL
+# (16 KB) go to internal RAM first: the problem ClawPal wrote its own allocator for.
+CONFIG_LV_USE_CLIB_MALLOC=y
+CONFIG_LAB01_ALLOC_CLIB=y

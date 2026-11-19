@@ -1,0 +1,21 @@
+# Copy to config/local.yaml (ignored by git) and fill in this computer's boards.
+# kit devices lists connected serial ports with their USB serials.
+
+idf:
+  path: ~/esp/esp-idf      # an ESP-IDF checkout sitting exactly on the tag below
+  version: v5.4.2
+
+wifi:
+  home:
+    ssid: "Network name"
+    password: "password"
+
+boards:
+  - name: box-a            # what --board (BOARD= in make) takes; may not be a type name
+    type: box3             # a folder under boards/: box3 (ESP32-S3-BOX-3) or tab5 (M5Stack Tab5)
+    usb_serial: "AA:BB:CC:DD:EE:FF"
+    wifi: home             # only labs that use kit_lab_net need it
+  - name: tab-a
+    type: tab5
+    usb_serial: "11:22:33:44:55:66"
+    wifi: home

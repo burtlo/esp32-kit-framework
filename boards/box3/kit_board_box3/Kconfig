@@ -1,0 +1,11 @@
+menu "Kit board: BOX-3"
+
+config KIT_BOARD_PERF_DRAW_LINES
+    int "BOX-3 draw buffer height for perf runs (0 = the app's own)"
+    default 0
+    range 0 240
+    help
+        Perf runs only: try another BOX-3 draw buffer height without changing
+        the value the app passes. A non-zero height is one buffer.
+
+endmenu

@@ -1,0 +1,45 @@
+menu "LAB-01 LVGL memory placement"
+
+choice LAB01_ALLOC
+    prompt "Where LVGL's memory lives"
+    default LAB01_ALLOC_BUILTIN
+    help
+        Each variant (variants/<name>.defaults) picks one, together with the
+        matching LVGL malloc setting (LV_USE_*_MALLOC).
+
+config LAB01_ALLOC_BUILTIN
+    bool "LVGL built-in pool in internal RAM (the app today)"
+    help
+        Needs LV_USE_BUILTIN_MALLOC. LV_MEM_SIZE sets the pool.
+
+config LAB01_ALLOC_POOL_PSRAM
+    bool "A bounded pool in PSRAM (multi_heap)"
+    help
+        Needs LV_USE_CUSTOM_MALLOC. LAB01_POOL_KB sets the pool.
+
+config LAB01_ALLOC_PSRAM_FIRST
+    bool "PSRAM first, internal RAM when PSRAM is full (ClawPal)"
+    help
+        Needs LV_USE_CUSTOM_MALLOC. No limit.
+
+config LAB01_ALLOC_CLIB
+    bool "C library malloc (as on the Tab5)"
+    help
+        Needs LV_USE_CLIB_MALLOC. Blocks under SPIRAM_MALLOC_ALWAYSINTERNAL go to internal RAM.
+
+endchoice
+
+config LAB01_POOL_KB
+    int "PSRAM pool size in KB"
+    depends on LAB01_ALLOC_POOL_PSRAM
+    default 96
+    range 32 1024
+
+config LAB01_ROUNDS
+    int "Rounds of the scripted walk"
+    default 3
+    range 1 10
+    help
+        Screenshots are taken in the first round only. Frame numbers cover every round.
+
+endmenu

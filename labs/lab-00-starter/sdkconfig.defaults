@@ -1,0 +1,11 @@
+# This project's settings, read after boards/<type>/sdkconfig.defaults (chip, flash, PSRAM,
+# console, display). sdkconfig.defaults.<type> beside this file adds settings for one board.
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+CONFIG_LV_MEM_SIZE=32768
+# Screenshots at checkpoints (kit_shot).
+CONFIG_LV_USE_SNAPSHOT=y
+CONFIG_LV_FONT_MONTSERRAT_14=y
+CONFIG_LV_FONT_MONTSERRAT_16=y
+CONFIG_LV_FONT_MONTSERRAT_20=y

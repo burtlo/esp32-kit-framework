@@ -1,0 +1,10 @@
+# A lab: built on kits/kit_lab and run with kit lab (tools/kitfw/lab.py).
+# kit lab new copies this folder and rewrites name, lab_id and title.
+document: kit-lab/v1
+name: lab00
+lab_id: LAB-00
+title: Lab starter
+boards: [box3, tab5]
+run:
+  # A scripted run stops at LAB_DONE, or after this many seconds.
+  seconds: 60

@@ -1,0 +1,7 @@
+version: "1.0.0"
+description: "ESP32-S3-BOX-3 board for kit_board"
+dependencies:
+  idf: ">=5.4.0,<5.5.0"
+  espressif/esp-box-3: "^3.1.0"
+  kit_board:
+    path: "../../../kits/kit_board"

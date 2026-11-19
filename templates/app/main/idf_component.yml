@@ -1,0 +1,12 @@
+# Kits this app uses, by path to esp32-kit-framework (kit new app wrote it). Once the framework has a
+# remote, each can be git: with path: kits/<kit> and a version: tag instead.
+dependencies:
+  idf: ">=5.4.0,<5.5.0"
+  kit_board:
+    path: "KIT_FRAMEWORK_FROM_MAIN/kits/kit_board"
+  kit_probe:
+    path: "KIT_FRAMEWORK_FROM_MAIN/kits/kit_probe"
+  kit_ui:
+    path: "KIT_FRAMEWORK_FROM_MAIN/kits/kit_ui"
+  kit_core:
+    path: "KIT_FRAMEWORK_FROM_MAIN/kits/kit_core"

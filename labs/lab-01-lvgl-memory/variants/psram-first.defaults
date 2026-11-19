@@ -1,0 +1,3 @@
+# ClawPal's allocator: heap_caps PSRAM first, internal RAM only when PSRAM is full. No limit.
+CONFIG_LV_USE_CUSTOM_MALLOC=y
+CONFIG_LAB01_ALLOC_PSRAM_FIRST=y

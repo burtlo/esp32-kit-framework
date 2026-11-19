@@ -1,0 +1,6 @@
+# A bounded pool in PSRAM (lab01_alloc.cpp, IDF multi_heap). Leaks still hit a limit.
+# 256 KB: the card zoom draws the card into an ARGB8888 layer (128 x 172 x 4 = 86 KB) on top
+# of the screens' own use. The first run (96 KB, no zoom) peaked at 38.6 KB.
+CONFIG_LV_USE_CUSTOM_MALLOC=y
+CONFIG_LAB01_ALLOC_POOL_PSRAM=y
+CONFIG_LAB01_POOL_KB=256

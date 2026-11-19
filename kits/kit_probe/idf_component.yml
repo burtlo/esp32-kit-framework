@@ -1,0 +1,6 @@
+version: "1.0.0"
+description: "Probe kit: screenshots over USB serial, memory lines, frame timing"
+dependencies:
+  idf: ">=5.4.0,<5.5.0"
+  kit_board:
+    path: "../kit_board"

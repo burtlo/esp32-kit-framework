@@ -1,0 +1,4 @@
+description: IDF 5.4.x in-tree USB host (shim for registry espressif/usb on v5.4.2)
+version: "1.0.1"
+dependencies:
+  idf: ">=5.4.0,<5.5.0"

@@ -1,0 +1,13 @@
+version: "1.0.0"
+description: "M5Stack Tab5 board for kit_board"
+dependencies:
+  idf: ">=5.4.0,<5.5.0"
+  espressif/m5stack_tab5: "1.3.2"
+  espressif/bmi270: "1.1.0"
+  kit_board:
+    path: "../../../kits/kit_board"
+  # The Tab5 package pulls in usb; registry usb 1.4.x does not compile on IDF 5.4.2.
+  # components/idf_usb54 wraps the in-tree USB host instead.
+  espressif/usb:
+    version: "1.0.1"
+    override_path: "../../../components/idf_usb54"

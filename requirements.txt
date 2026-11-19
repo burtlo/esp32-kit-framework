@@ -1,0 +1,5 @@
+# Host tools (tools/kitfw; also in pyproject.toml). ESP-IDF brings its own Python for firmware builds.
+esptool>=5.0,<6
+pyserial>=3.5
+PyYAML>=6.0,<7
+Pillow>=10,<12

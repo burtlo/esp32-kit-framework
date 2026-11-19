@@ -1,0 +1,21 @@
+menu "App"
+
+menu "Diagnostics"
+
+config APP_SCREENSHOT
+    bool "Screenshots over USB serial (kit shot)"
+    default n
+    help
+        Starts kit_shot's listener so kit shot can save the screen as a PNG.
+        Off by default: it installs the USB serial driver and holds a frame
+        in PSRAM while sending. Keep it as a permanent, switchable feature.
+
+config APP_MEM_PROBE
+    bool "Memory lines (KIT_MEM) at each screen"
+    default n
+    help
+        Logs one KIT_MEM line per sample for kitfw/mem_report.py.
+
+endmenu
+
+endmenu

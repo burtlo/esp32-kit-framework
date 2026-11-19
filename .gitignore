@@ -1,0 +1,15 @@
+.venv/
+build/
+artifacts/
+__pycache__/
+# Each computer's boards, Wi-Fi and ESP-IDF path (copy config/local.example.yaml).
+config/local.yaml
+# ESP-IDF output kept beside lab sources
+labs/*/sdkconfig
+labs/*/sdkconfig.old
+labs/*/managed_components/
+templates/*/sdkconfig
+templates/*/managed_components/
+labs/*/dependencies.lock*
+templates/*/dependencies.lock*
+*.egg-info/

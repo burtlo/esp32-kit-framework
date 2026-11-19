@@ -1,0 +1,8 @@
+version: "1.0.0"
+description: "Lab kit: lab entry points (start, checkpoint, walk, done) and audio record/play"
+dependencies:
+  idf: ">=5.4.0,<5.5.0"
+  kit_board:
+    path: "../kit_board"
+  kit_probe:
+    path: "../kit_probe"

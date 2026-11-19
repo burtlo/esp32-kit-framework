@@ -1,0 +1,21 @@
+menu "Kit lab network"
+
+config KIT_LAB_WIFI_SSID
+    string "Wi-Fi network name"
+    default ""
+    help
+        Set by make lab.<name> from the board's Wi-Fi in
+        (config/local.yaml). Written into the build folder, never the repo.
+
+config KIT_LAB_WIFI_PASSWORD
+    string "Wi-Fi password"
+    default ""
+
+config KIT_LAB_SERVER_URL
+    string "Lab server base URL"
+    default ""
+    help
+        For example http://192.168.1.20:8792. Set by make lab.<name> from
+        the lab's server port and this computer's address (or LAB_SERVER=).
+
+endmenu
