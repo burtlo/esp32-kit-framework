@@ -1,2 +1,4 @@
 *.cmd text eol=crlf
 *.sh text eol=lf
+# Renderer baselines compare byte for byte across systems.
+**/sim/frames.*.txt text eol=lf

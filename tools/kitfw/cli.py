@@ -32,6 +32,13 @@ An app (run in the app's folder, or through its own kit.cmd / kit.sh)
   kit flash --board B                  Build for the board's type and flash it
   kit monitor --board B                ESP-IDF serial monitor
   kit run --board B                    Flash, then monitor
+  kit sim [--board T] [--save|--check] [--compare DIR]
+                                       Draw the app's screens on the PC (apps with sim/); baselines
+                                       per board in sim/frames.<board>.txt; --compare writes a report
+
+PC renderer
+  kit sim diff <before> <after> [--out DIR] [--check]
+                                       Two render folders: changed scenes, pictures, report.html
 
 Boards
   kit shot [--board B] [--out x.png]   Save the screen of a board running kit_shot
@@ -53,7 +60,9 @@ Labs (labs/*/lab.yaml)
   kit lab build <lab> [--board B]      Build for every board type the lab lists, or one
   kit lab flash <lab> --board B        Build and flash
   kit lab shot <lab> --board B         Save the board's screen now
-  kit lab sim <lab> [--board T]        Draw the lab's screens on the PC, no board (labs with sim/)
+  kit lab sim <lab> [--board T] [--save|--check] [--compare DIR]
+                                       Draw the lab's screens on the PC, no board (labs with sim/)
+  kit lab sim-check [--out DIR]        Every lab with sim/ on each of its boards, against its baselines
   kit lab runs <lab>                   Local runs (artifacts/labs/<name>/, not committed)
   kit lab summary <lab> [--run ID]     A run's summary: memory, frames, metrics, screenshots
   kit lab promote <lab> [--run ID] [--notes "..."]
@@ -108,7 +117,8 @@ def _tests(scope: str, verbose: bool) -> int:
     os.chdir(ROOT)
     groups = {"kits": ["tests.test_kits"],
               "tools": ["tests.test_kit_host", "tests.test_kit_lab", "tests.test_kit_shot", "tests.test_frame_report",
-                        "tests.test_mem_report", "tests.test_project_new", "tests.test_cli"]}
+                        "tests.test_mem_report", "tests.test_project_new", "tests.test_cli",
+                        "tests.test_sim"]}
     ok = True
     if scope in ("", "all", "kits", "tools"):
         loader = unittest.defaultTestLoader
@@ -155,6 +165,9 @@ def _lab(argv: list[str]) -> int:
     if argv[:1] == ["sim"]:
         from kitfw import sim
         return sim.main(argv[1:])
+    if argv[:1] == ["sim-check"]:
+        from kitfw import sim
+        return sim.check_all(Path(argv[2]) if argv[1:2] == ["--out"] and len(argv) > 2 else None)
     if argv[:1] == ["test"]:
         from kitfw import lab_tests
         return lab_tests.main(argv[1:])
@@ -221,6 +234,9 @@ def main(argv: list[str] | None = None) -> int:
         return _app(command, rest)
     if command == "shot":
         return _shot(rest)
+    if command == "sim":
+        from kitfw import sim
+        return sim.main(rest, project=True)
     if command == "report":
         return _report(rest)
     if command == "new":

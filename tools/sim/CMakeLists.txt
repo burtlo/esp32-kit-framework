@@ -1,7 +1,8 @@
 # Lab simulator: a lab's real LVGL screen code on the PC, drawn off-screen to PNGs.
 # kitfw/sim.py (kit lab sim) configures it with:
 #   LVGL_DIR   an LVGL source tree (a managed_components/lvgl__lvgl from any firmware build)
-#   LAB_SIM    the lab's sim/ folder, whose sim.cmake sets LAB_SIM_SOURCES and LAB_SIM_INCLUDES
+#   LAB_SIM    the project's sim/ folder (a lab's or an app's), whose sim.cmake sets LAB_SIM_SOURCES
+#              and LAB_SIM_INCLUDES. REPO below is this framework, so an app elsewhere still finds the kits.
 cmake_minimum_required(VERSION 3.16)
 project(lab_sim C CXX)
 set(CMAKE_CXX_STANDARD 17)

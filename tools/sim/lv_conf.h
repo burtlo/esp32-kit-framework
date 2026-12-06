@@ -3,7 +3,9 @@
 #define LV_CONF_H
 #define LV_COLOR_DEPTH 16
 #define LV_COLOR_FORMAT_DEFAULT LV_COLOR_FORMAT_RGB565
+#ifndef LV_MEM_SIZE /* a project may cap the pool at its board's size (sim.cmake) */
 #define LV_MEM_SIZE (256 * 1024)
+#endif
 #define LV_USE_OS LV_OS_NONE
 #define LV_USE_SNAPSHOT 1
 #define LV_USE_QRCODE 1

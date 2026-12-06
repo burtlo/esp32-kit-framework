@@ -1,10 +1,13 @@
 /*
  * Lab simulator: runs a lab's screen code on an off-screen LVGL display and writes
- * each scene as raw RGB565 (little-endian), which tools/lab_sim.py turns into PNGs.
+ * each scene as raw RGB565 (little-endian), which tools/kitfw/sim.py turns into PNGs.
  *
  *   lab_sim <out dir> [width height]      default 320 x 240, the BOX-3
  *
- * Prints one line per scene: SIM_SHOT name=<name> file=<path> width=<w> height=<h>
+ * Prints one line per scene: SIM_SHOT name=<name> file=<path> width=<w> height=<h> hash=<fnv1a>
+ * pool_used=<bytes> pool_biggest=<bytes> pool_frag=<pct>. The hash is of the frame's pixels, so a
+ * scene that draws differently from a saved run shows up without comparing pictures; the pool
+ * numbers are LVGL's own heap (a project can cap it at its board's size, see lv_conf.h).
  */
 #include "lab_sim.h"
 
@@ -23,6 +26,15 @@ int64_t lab_sim_now_us(void)
 static uint32_t tick(void)
 {
     return (uint32_t)(s_now_us / 1000);
+}
+
+/* FNV-1a over the frame: stable across runs because time is simulated. */
+static uint32_t frame_hash(const uint8_t *bytes, size_t count)
+{
+    uint32_t hash = 2166136261u;
+    for (size_t i = 0; i < count; ++i)
+        hash = (hash ^ bytes[i]) * 16777619u;
+    return hash;
 }
 
 /* The draw buffer is the whole frame, so a flush has nothing to copy. */
@@ -78,7 +90,12 @@ int main(int argc, char **argv)
             return 1;
         }
         fclose(file);
-        printf("SIM_SHOT name=%s file=%s width=%ld height=%ld\n", shot.name, path, (long)width, (long)height);
+        lv_mem_monitor_t pool;
+        lv_mem_monitor(&pool);
+        printf("SIM_SHOT name=%s file=%s width=%ld height=%ld hash=%08lx pool_used=%lu pool_biggest=%lu pool_frag=%u\n",
+               shot.name, path, (long)width, (long)height, (unsigned long)frame_hash((const uint8_t *)s_frame, bytes),
+               (unsigned long)(pool.total_size - pool.free_size), (unsigned long)pool.free_biggest_size,
+               (unsigned)pool.frag_pct);
     }
     return 0;
 }

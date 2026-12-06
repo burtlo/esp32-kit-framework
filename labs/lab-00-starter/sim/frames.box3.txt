@@ -1,0 +1,4 @@
+ready hash=22ee24aa pool_used=7952 pool_biggest=251928 pool_frag=1
+pressed-1 hash=c67a29c0 pool_used=7964 pool_biggest=251900 pool_frag=1
+pressed-2 hash=05a7224c pool_used=7964 pool_biggest=251900 pool_frag=1
+pressed-3 hash=66a2d915 pool_used=7964 pool_biggest=251900 pool_frag=1

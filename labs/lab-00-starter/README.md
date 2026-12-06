@@ -12,6 +12,7 @@ A lab for every board type in `boards/` (the BOX-3 and the Tab5), on the lab, pr
 | `kit lab flash lab00 --board <board>` | Build and flash |
 | `kit lab shot lab00 --board <board>` | Save the board's screen now |
 | `kit lab sim lab00 [--board tab5]` | Draw the lab's screens on the PC at that board's display size |
+| `kit lab sim lab00 --board box3 --check` | Fail if any scene draws differently from `sim/frames.box3.txt` (`--save` updates it) |
 | `kit lab runs lab00` | List local runs |
 | `kit lab summary lab00 [--run <id>]` | Print a run's summary: memory per checkpoint and screenshots |
 | `kit lab promote lab00 [--run <id>] [--notes "..."]` | Save the summary under `docs/labs/evidence/` to commit |
