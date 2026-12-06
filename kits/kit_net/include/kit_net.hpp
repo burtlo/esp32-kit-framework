@@ -24,8 +24,8 @@ struct Config {
     // value: none. Servers must never use it for authorization.
     const char *labelHeader = nullptr;
     const char *(*labelValue)() = nullptr;
-    // A second header of the same kind: the firmware's release, build and platform
-    // (COM-MESSAGE-KINDS). The server derives what the kit can show from it; never authority.
+    // A second header of the same kind: the firmware's release, build and platform.
+    // The server may tailor what it sends from it; never authority.
     const char *firmwareHeader = nullptr;
     const char *(*firmwareValue)() = nullptr;
 };

@@ -136,9 +136,13 @@ void display_unlock()
     bsp_display_unlock();
 }
 
+// The BSP's backlight_on() sets 100 %, which undid any brightness_set() made before it
+// (boards ran at full brightness while logging 80). On restores the last brightness instead.
+static int s_brightness = 100;
+
 void backlight_on()
 {
-    (void)bsp_display_backlight_on();
+    (void)bsp_display_brightness_set(s_brightness);
 }
 
 void backlight_off()
@@ -148,7 +152,8 @@ void backlight_off()
 
 esp_err_t brightness_set(int percent)
 {
-    return bsp_display_brightness_set(percent);
+    s_brightness = percent < 0 ? 0 : (percent > 100 ? 100 : percent);
+    return bsp_display_brightness_set(s_brightness);
 }
 
 void display_upside_down(bool upsideDown)
@@ -226,7 +231,16 @@ esp_err_t accelerometer_read(float &x, float &y, float &z)
 
 esp_err_t sd_mount()
 {
-    return bsp_sdcard_mount();
+    const esp_err_t err = bsp_sdcard_mount();
+    if (err != ESP_OK && bsp_sdcard_get_handle() == nullptr) {
+        /* The Tab5 BSP takes the SD card's on-chip LDO channel before it
+         * mounts and keeps it when the mount fails, so every later probe stops
+         * at "can't acquire the channel" and a card inserted after boot never
+         * mounts. bsp_sdcard_unmount() frees that channel; its own result is
+         * ignored because there is no mounted card to unmount. */
+        (void)bsp_sdcard_unmount();
+    }
+    return err;
 }
 
 esp_err_t sd_unmount()

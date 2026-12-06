@@ -86,9 +86,13 @@ void display_unlock()
     bsp_display_unlock();
 }
 
+// The BSP's backlight_on() sets 100 %, which undid any brightness_set() made before it
+// (boards ran at full brightness while logging 80). On restores the last brightness instead.
+static int s_brightness = 100;
+
 void backlight_on()
 {
-    (void)bsp_display_backlight_on();
+    (void)bsp_display_brightness_set(s_brightness);
 }
 
 void backlight_off()
@@ -98,7 +102,8 @@ void backlight_off()
 
 esp_err_t brightness_set(int percent)
 {
-    return bsp_display_brightness_set(percent);
+    s_brightness = percent < 0 ? 0 : (percent > 100 ? 100 : percent);
+    return bsp_display_brightness_set(s_brightness);
 }
 
 esp_err_t sd_mount()

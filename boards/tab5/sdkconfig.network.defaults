@@ -1,0 +1,22 @@
+# M5Stack Tab5, network projects: read right after sdkconfig.defaults when a project uses the network
+# (it lists a network kit in main/idf_component.yml, or sets KIT_NETWORK; cmake/kit_project.cmake).
+# Other projects never read it, so they get no warnings about esp_hosted settings they do not link.
+# docs/lessons/tab5-wifi-c6-reset.md explains the reset polarity.
+
+# Wi-Fi runs on the ESP32-C6 over SDIO (esp_hosted + esp_wifi_remote, pulled in by the network kits).
+# esp_hosted knows the Tab5 pins.
+CONFIG_ESP_HOSTED_ENABLED=y
+CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE=y
+CONFIG_SLAVE_IDF_TARGET_ESP32C6=y
+CONFIG_ESP_HOSTED_P4_DEV_BOARD_NONE=n
+CONFIG_ESP32P4_TAB5_C6_BOARD=y
+CONFIG_ESP_WIFI_REMOTE_ENABLED=y
+# SDIO transport buffers are DMA memory; on the P4 that pool is too small once the internal heap
+# is reserved, so keep them in PSRAM.
+CONFIG_ESP_HOSTED_MEMPOOL_PREFER_SPIRAM=y
+# esp_hosted 2.13.1 defaults the Tab5 C6 reset to active-low, which leaves the C6 held in reset
+# after the pulse and SDIO times out (sdmmc send_op_cond 0x107). Active-high pulses the line low
+# and leaves it high, and the C6 enumerates.
+CONFIG_ESP_HOSTED_SDIO_RESET_ACTIVE_HIGH=y
+# esp_hosted's own serial console reads the same line as the host's serial commands (KIT_SHOT).
+CONFIG_ESP_HOSTED_CLI_ENABLED=n

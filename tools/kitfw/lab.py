@@ -239,13 +239,13 @@ def build(lab: KitLab, board: str, config=None, run_target=None, variant: str = 
         text = "\n".join(network_lines(lab, config, run_target.board)) + "\n"
         if not overlay.is_file() or overlay.read_text(encoding="utf-8") != text:
             overlay.write_text(text, encoding="utf-8")
-            # sdkconfig keeps old values over new defaults; start it again from the defaults.
-            (out / "sdkconfig").unlink(missing_ok=True)
         extra.append(overlay)
         print(f"Lab server for {run_target.board.name}: {server_url(lab)}")
     if overlay_variant is not None:
         # Last, so the variant's values win. Its own build folder keeps its sdkconfig apart.
         extra.append(overlay_variant)
+    # sdkconfig keeps old values over new defaults; start it again when any defaults file changed.
+    kit_host.reset_stale_sdkconfig(out, lab.folder, board, extra)
     # cmake/kit_project.cmake reads the board's defaults, then the lab's, then these overlays.
     cmd = [*idf, "-C", str(lab.folder), "-B", str(out), f"-DKIT_BOARD={board}", f"-DIDF_TARGET={kind.target}",
            f"-DSDKCONFIG={out / 'sdkconfig'}", "-DKIT_SDKCONFIG_EXTRA=" + ";".join(p.as_posix() for p in extra),
