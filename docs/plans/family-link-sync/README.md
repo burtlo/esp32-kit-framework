@@ -1,6 +1,6 @@
 # Family Link sync and demo primitives
 
-Status: in progress on branch `family-link-sync`. Written 2026-12-06; steps 1 and 2 done the same day (see Steps).
+Status: in progress on branch `family-link-sync`. Written 2026-12-06; steps 1 and 2 done and step 3 mostly done the same day (see Steps).
 
 ## Why
 
@@ -124,7 +124,7 @@ The demos need these. Each is new work, built here only when it is generic.
 |---|---|---|---|---|
 | 1 | Bug fixes: Tab5 hosted block (check Wi-Fi on a Tab5), screenshot write, defaults stamp, brightness, Tab5 SD, product names | 5–8 h | everything | Done, built for both boards. The hosted block lives in `boards/tab5/sdkconfig.network.defaults`, read only by projects that use the network, so other Tab5 builds get no unknown-setting warnings. **Open:** Wi-Fi checked on a Tab5 once step 3 gives a networked app to flash; screenshot fix checked on a board |
 | 2 | Renderer baselines per board, image diff, HTML report; framework CI | 6–9 h | Harness, Flox, CircleCI, Coder | Done: frame hashes and pool use per scene, `sim/frames.<board>.txt` with `--save` / `--check`, `--compare` and `kit sim diff` (side by side plus `report.html`), `kit lab sim-check`, `kit sim` for apps, a `sim/` folder in the app template, `.github/workflows/checks.yml`. **Open:** the workflow has not run (no remote yet); whether Linux draws the same pixels as Windows is unchecked, and if not, baselines are saved again from the first CI run |
-| 3 | Network: WebSocket kit, LinkRetry, `kit_net` counters, app Wi-Fi with flash-time settings, relay template, `kit new app --net` | 14–20 h | Better Stack, PagerDuty, GitHub, Redpanda | Next |
+| 3 | Network: WebSocket kit, LinkRetry, `kit_net` counters, app Wi-Fi with flash-time settings, relay template, `kit new app --net` | 14–20 h | Better Stack, PagerDuty, GitHub, Redpanda | Part done. **Done:** `kit_link` 1.0.0 (WebSocket kit, host-tested core), `LinkRetry` in `kit_core` 1.1.0, the relay template (`templates/relay`, `kit new relay`, 12 tests with a fake board), LAB-02 board link (relay as its lab server, room and token filled at build time), built for both boards. **Waiting:** `kit_net` counters and one shared HTTP worker wait for Family Link #743 (in progress there), so the port takes its final shape; app Wi-Fi with flash-time settings and `kit new app --net` follow it. **Open:** LAB-02 run on a BOX-3 and a Tab5 (also the Tab5 Wi-Fi check from step 1) |
 | 4 | Platform: LVGL PSRAM pool, BOX-3 defaults and draw buffers, PSRAM stacks, `-Os`, Tab5 speaker and headphones, `display_turn`, 2× drawing | 12–18 h | smooth Tab5 screens in every demo | Waits for Family Link #775 (BOX-3 drawing on both cores) to merge, then ports its final version |
 | 5 | UI: layout forms, wait spinner and countdown arc, themes, status card, time scrubber | 10–16 h | card and scrubber demos | |
 | 6 | Publish: GitHub remote, first tag, kits pinned by `git:` in the template | 1–2 h | demo repos | |

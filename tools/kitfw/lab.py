@@ -166,7 +166,7 @@ def new_lab(folder_name: str, title: str = "", labs_dir: Path = LABS_DIR, starte
     for path in sorted(dest.rglob("*lab00*"), reverse=True):
         path.rename(path.with_name(path.name.replace("lab00", name)))
     for path in dest.rglob("*"):
-        if path.is_file() and path.suffix in (".txt", ".yaml", ".yml", ".md", ".cpp", ".hpp", ".h", ".c", ".py"):
+        if path.is_file() and path.suffix in (".txt", ".yaml", ".yml", ".md", ".cpp", ".hpp", ".h", ".c", ".py", ".cmake"):
             text = path.read_text(encoding="utf-8")
             for old, new in replacements.items():
                 text = text.replace(old, new)
@@ -210,12 +210,51 @@ def _quoted(value: str) -> str:
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+# Relay rooms for labs whose server is the relay template (lab.yaml server.link: true): one room per
+# board, named after it. Tokens, so under build/ (never committed); kit lab server hands it to the relay.
+LINK_ROOMS = ROOT / "build/labs/relay-rooms.json"
+
+
+def link_token(room: str, path: Path | None = None) -> str:
+    """The board's token in the relay rooms file, made on first use (templates/relay/rooms.py)."""
+    return _relay_rooms().board_token(room, path or LINK_ROOMS)
+
+
+def _relay_rooms():
+    """templates/relay/rooms.py, loaded once under its own module name (it imports websocket.py beside it)."""
+    import importlib.util
+    name = "kit_relay_rooms"
+    if name in sys.modules:
+        return sys.modules[name]
+    relay_dir = ROOT / "templates/relay"
+    spec = importlib.util.spec_from_file_location(name, relay_dir / "rooms.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module  # dataclasses look their module up while the file runs
+    added = str(relay_dir) not in sys.path
+    if added:
+        sys.path.insert(0, str(relay_dir))
+    try:
+        spec.loader.exec_module(module)
+    except Exception:
+        del sys.modules[name]
+        raise
+    finally:
+        if added:
+            sys.path.remove(str(relay_dir))
+    return module
+
+
 def network_lines(lab: KitLab, config: dict, board: kit_host.Board) -> list[str]:
-    """sdkconfig lines with the board's Wi-Fi and the lab server URL. Kept in build/, never the repo."""
+    """sdkconfig lines with the board's Wi-Fi and the lab server URL, and for a link lab the board's
+    relay room and token. Kept in build/, never the repo."""
     ssid, password = kit_host.wifi_for(board, config)
-    return [f"CONFIG_KIT_LAB_WIFI_SSID={_quoted(ssid)}",
-            f"CONFIG_KIT_LAB_WIFI_PASSWORD={_quoted(password)}",
-            f"CONFIG_KIT_LAB_SERVER_URL={_quoted(server_url(lab))}"]
+    lines = [f"CONFIG_KIT_LAB_WIFI_SSID={_quoted(ssid)}",
+             f"CONFIG_KIT_LAB_WIFI_PASSWORD={_quoted(password)}",
+             f"CONFIG_KIT_LAB_SERVER_URL={_quoted(server_url(lab))}"]
+    if lab.server.get("link"):
+        lines += [f"CONFIG_LAB_LINK_ROOM={_quoted(board.name)}",
+                  f"CONFIG_LAB_LINK_TOKEN={_quoted(link_token(board.name))}"]
+    return lines
 
 
 def build(lab: KitLab, board: str, config=None, run_target=None, variant: str = "") -> Path:
@@ -502,6 +541,10 @@ def serve(lab: KitLab, port: int = 0) -> int:
     python = prepare_server_env(lab)
     env = dict(os.environ)
     env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(ROOT / "tools"), env.get("PYTHONPATH", "")]))
+    if lab.server.get("link"):
+        env["RELAY_ROOMS"] = str(LINK_ROOMS)
+        if not LINK_ROOMS.is_file():
+            print("No board has a room yet: kit lab build or run this lab for a board first.")
     port = port or int(lab.server.get("port", 8790))
     return subprocess.run([str(python), str(script), "--port", str(port)], cwd=ROOT, env=env).returncode
 

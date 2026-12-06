@@ -44,7 +44,7 @@ set(IDF_TARGET "${KIT_BOARD_TARGET}" CACHE STRING "From boards/${KIT_BOARD}/boar
 
 set(_kit_defaults "${KIT_BOARD_DIR}/sdkconfig.defaults")
 # Network kits (keep in step with NETWORK_KITS in tools/kitfw/host.py).
-set(KIT_NETWORK_KITS kit_lab_net)
+set(KIT_NETWORK_KITS kit_lab_net kit_link)
 if(NOT DEFINED KIT_NETWORK AND EXISTS "${CMAKE_SOURCE_DIR}/main/idf_component.yml")
     file(READ "${CMAKE_SOURCE_DIR}/main/idf_component.yml" _kit_manifest)
     set(KIT_NETWORK OFF)

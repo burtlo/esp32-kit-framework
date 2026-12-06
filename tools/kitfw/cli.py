@@ -52,6 +52,7 @@ New projects
                                        Start an app from templates/app, with its own kit launcher
   kit new lab lab-02-thing [--title "Thing"]
                                        Copy the starter lab
+  kit new relay <folder>               Copy the relay (link rooms for a board and browser pages)
 
 Labs (labs/*/lab.yaml)
   kit lab list                         Every lab
@@ -118,7 +119,7 @@ def _tests(scope: str, verbose: bool) -> int:
     groups = {"kits": ["tests.test_kits"],
               "tools": ["tests.test_kit_host", "tests.test_kit_lab", "tests.test_kit_shot", "tests.test_frame_report",
                         "tests.test_mem_report", "tests.test_project_new", "tests.test_cli",
-                        "tests.test_sim"]}
+                        "tests.test_sim", "tests.test_relay_template"]}
     ok = True
     if scope in ("", "all", "kits", "tools"):
         loader = unittest.defaultTestLoader
@@ -143,14 +144,22 @@ def _report(argv: list[str]) -> int:
 
 def _new(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="kit new")
-    parser.add_argument("what", choices=("app", "lab"))
-    parser.add_argument("dest", help="the app's folder, or the lab's folder name (lab-02-thing)")
+    parser.add_argument("what", choices=("app", "lab", "relay"))
+    parser.add_argument("dest", help="the app's or relay's folder, or the lab's folder name (lab-02-thing)")
     parser.add_argument("--name", default="")
     parser.add_argument("--title", default="")
     args = parser.parse_args(argv)
     if args.what == "lab":
         return _lab(["new", args.dest, *(["--title", args.title] if args.title else [])])
     from kitfw import new_project
+    if args.what == "relay":
+        try:
+            dest = new_project.new_relay(Path(args.dest))
+        except (new_project.ProjectError, OSError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
+        print(f"Created {dest}. Next: python relay.py token <room>, then python relay.py serve (see its README).")
+        return 0
     try:
         dest = new_project.new_project(Path(args.dest), args.name, args.title)
     except (new_project.ProjectError, OSError, subprocess.SubprocessError) as exc:

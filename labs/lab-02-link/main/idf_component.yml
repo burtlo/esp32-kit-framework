@@ -1,0 +1,14 @@
+# Kits this project uses. Inside the framework they are path: dependencies; a project elsewhere
+# can use git: with path: kits/<kit> and a version tag once the framework has a remote.
+dependencies:
+  idf: ">=5.4.0,<5.5.0"
+  kit_lab:
+    path: "../../../kits/kit_lab"
+  kit_lab_net:
+    path: "../../../kits/kit_lab_net"
+  kit_link:
+    path: "../../../kits/kit_link"
+  kit_board:
+    path: "../../../kits/kit_board"
+  kit_ui:
+    path: "../../../kits/kit_ui"

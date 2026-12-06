@@ -214,7 +214,7 @@ def build_type(name: str, data: dict | None = None) -> str:
 
 
 # Kits that bring the network (keep in step with KIT_NETWORK_KITS in cmake/kit_project.cmake).
-NETWORK_KITS = ("kit_lab_net",)
+NETWORK_KITS = ("kit_lab_net", "kit_link")
 
 
 def uses_network(project: Path) -> bool:

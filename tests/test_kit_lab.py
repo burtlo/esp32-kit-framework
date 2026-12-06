@@ -10,6 +10,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tests"))
 
+from kitfw import host as kit_host
 from kitfw import lab as kit_lab
 from kitfw.host_build import build_host_tests, host_test_binary
 
@@ -24,7 +25,7 @@ class DiscoveryTests(unittest.TestCase):
         self.assertIn("lab00", labs)
         self.assertEqual(labs["lab00"].boards, ("box3", "tab5"))
         self.assertTrue(kit_lab.is_kit_lab("lab00"))
-        self.assertFalse(kit_lab.is_kit_lab("lab02"))
+        self.assertFalse(kit_lab.is_kit_lab("lab99"))
 
 
 class NewLabTests(unittest.TestCase):
@@ -42,6 +43,11 @@ class NewLabTests(unittest.TestCase):
             self.assertFalse((dest / "build").exists())
             self.assertTrue((dest / "tests/test_lab42.py").is_file())
             self.assertIn('"name"], "lab42"', (dest / "tests/test_lab42.py").read_text(encoding="utf-8"))
+            # The renderer's sources follow the renamed files (sim/lab42_sim.cpp).
+            sim = (dest / "sim/sim.cmake").read_text(encoding="utf-8")
+            self.assertTrue((dest / "sim/lab42_sim.cpp").is_file())
+            self.assertIn("/lab42_sim.cpp", sim)
+            self.assertNotIn("lab00", sim)
 
     def test_new_lab_refuses_bad_names_and_taken_numbers(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -51,6 +57,35 @@ class NewLabTests(unittest.TestCase):
             kit_lab.new_lab("lab-42-one", labs_dir=labs)
             with self.assertRaises(kit_lab.KitLabError):
                 kit_lab.new_lab("lab-42-two", labs_dir=labs)
+
+
+class LinkLabTests(unittest.TestCase):
+    """Labs whose server is the relay (lab.yaml server.link: true) get the board's room and token."""
+
+    def test_link_lab_builds_get_room_and_token(self):
+        lab = kit_lab.discover()["lab02"]
+        board = kit_host.Board("box-a", "box3", "AA", "home")
+        config = {"wifi": {"home": {"ssid": "Net", "password": "pw"}}}
+        with tempfile.TemporaryDirectory() as tmp:
+            rooms = pathlib.Path(tmp) / "rooms.json"
+            saved = kit_lab.LINK_ROOMS
+            kit_lab.LINK_ROOMS = rooms
+            try:
+                lines = kit_lab.network_lines(lab, config, board)
+                again = kit_lab.network_lines(lab, config, board)
+            finally:
+                kit_lab.LINK_ROOMS = saved
+            token = kit_lab.link_token("box-a", rooms)
+        self.assertIn('CONFIG_LAB_LINK_ROOM="box-a"', lines)
+        self.assertIn(f'CONFIG_LAB_LINK_TOKEN="{token}"', lines)
+        self.assertEqual(lines, again)  # made once, then kept
+
+    def test_other_network_labs_get_no_link_lines(self):
+        lab = kit_lab.discover()["lab02"]
+        plain = kit_lab.KitLab(**{**lab.__dict__, "server": {"port": 8790}})
+        board = kit_host.Board("box-a", "box3", "AA", "home")
+        lines = kit_lab.network_lines(plain, {"wifi": {"home": {"ssid": "N", "password": "p"}}}, board)
+        self.assertFalse(any("LAB_LINK" in line for line in lines))
 
 
 class RunProcessingTests(unittest.TestCase):

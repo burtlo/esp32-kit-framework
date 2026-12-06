@@ -1,7 +1,7 @@
 # Kits
 
 ESP-IDF components for apps and labs. Each kit is one component in `kits/kit_<name>/`, with its own
-version and `CHANGELOG.md`. All are at 1.0.0, imported from Family Link.
+version and `CHANGELOG.md`.
 
 ## Layers
 
@@ -13,10 +13,11 @@ kit_lab_net   Wi-Fi and HTTP to a lab server
 kit_lab       lab entry points, checkpoints, audio helpers
 kit_probe     screenshots, memory lines, frame timing
 kit_board     the hardware interface  <->  boards/<type>/kit_board_<type> (the chosen board)
+kit_link      WebSocket to a relay room, messages on the LVGL task (templates/relay)
 kit_ui        LVGL view controllers, layout, widgets
 kit_net       HTTP client
 kit_sound     cue synthesizer (plain C++)
-kit_core      watched values, deadlines, backoff (plain C++)
+kit_core      watched values, deadlines, backoff, link retry (plain C++)
 ```
 
 `kit_board` holds only `kit_board.hpp` and touch strokes. The board itself is a component in

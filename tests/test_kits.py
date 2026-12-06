@@ -29,7 +29,7 @@ BOARDS = ROOT / "boards"
 INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', re.MULTILINE)
 SOURCE_SUFFIXES = {".hpp", ".h", ".cpp", ".c"}
 # Lowest first. A kit may require only kits to its left; board components sit with kit_board.
-LAYERS = ["kit_core", "kit_sound", "kit_net", "kit_ui", "kit_board", "kit_probe", "kit_lab", "kit_lab_net"]
+LAYERS = ["kit_core", "kit_sound", "kit_net", "kit_ui", "kit_link", "kit_board", "kit_probe", "kit_lab", "kit_lab_net"]
 
 
 def kits() -> list[pathlib.Path]:
@@ -82,6 +82,11 @@ class KitHostTests(unittest.TestCase):
     def test_sound(self):
         result = self.run_binary("kit_sound_test")
         self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_link_core(self):
+        result = self.run_binary("kit_link_test")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("kit_link_test ok", result.stdout)
 
     def test_probe_codec(self):
         result = self.run_binary("kit_probe_test")
