@@ -8,6 +8,11 @@
  * pool_used=<bytes> pool_biggest=<bytes> pool_frag=<pct>. The hash is of the frame's pixels, so a
  * scene that draws differently from a saved run shows up without comparing pictures; the pool
  * numbers are LVGL's own heap (a project can cap it at its board's size, see lv_conf.h).
+ *
+ * Then one line per label that does not fit, which the host treats as a failed render:
+ *   SIM_OVERFLOW name=<scene> text="<first characters>" label=<x1,y1,x2,y2> inside=<x1,y1,x2,y2>
+ * A label fits when it lies inside its parent and the screen. Labels cut on purpose (dots, clip,
+ * scroll) keep their own fixed size, so they fit; a label that grows past a button or a panel does not.
  */
 #include "lab_sim.h"
 
@@ -35,6 +40,37 @@ static uint32_t frame_hash(const uint8_t *bytes, size_t count)
     for (size_t i = 0; i < count; ++i)
         hash = (hash ^ bytes[i]) * 16777619u;
     return hash;
+}
+
+/* Prints every visible label under obj that is not inside its parent and the screen. */
+static int check_fit(lv_obj_t *obj, const char *scene, const lv_area_t *screen)
+{
+    int found = 0;
+    if (lv_obj_has_flag(obj, LV_OBJ_FLAG_HIDDEN))
+        return 0;
+    lv_obj_t *parent = lv_obj_get_parent(obj);
+    if (parent && lv_obj_check_type(obj, &lv_label_class)) {
+        lv_area_t label;
+        lv_area_t inside;
+        lv_obj_get_coords(obj, &label);
+        lv_obj_get_coords(parent, &inside);
+        /* The parent's box, cut to the screen. */
+        if (inside.x1 < screen->x1) inside.x1 = screen->x1;
+        if (inside.y1 < screen->y1) inside.y1 = screen->y1;
+        if (inside.x2 > screen->x2) inside.x2 = screen->x2;
+        if (inside.y2 > screen->y2) inside.y2 = screen->y2;
+        if (label.x1 < inside.x1 || label.y1 < inside.y1 || label.x2 > inside.x2 || label.y2 > inside.y2) {
+            const char *text = lv_label_get_text(obj);
+            printf("SIM_OVERFLOW name=%s text=\"%.40s\" label=%ld,%ld,%ld,%ld inside=%ld,%ld,%ld,%ld\n", scene,
+                   text ? text : "", (long)label.x1, (long)label.y1, (long)label.x2, (long)label.y2,
+                   (long)inside.x1, (long)inside.y1, (long)inside.x2, (long)inside.y2);
+            ++found;
+        }
+    }
+    const uint32_t count = lv_obj_get_child_count(obj);
+    for (uint32_t i = 0; i < count; ++i)
+        found += check_fit(lv_obj_get_child(obj, (int32_t)i), scene, screen);
+    return found;
 }
 
 /* The draw buffer is the whole frame, so a flush has nothing to copy. */
@@ -96,6 +132,9 @@ int main(int argc, char **argv)
                shot.name, path, (long)width, (long)height, (unsigned long)frame_hash((const uint8_t *)s_frame, bytes),
                (unsigned long)(pool.total_size - pool.free_size), (unsigned long)pool.free_biggest_size,
                (unsigned)pool.frag_pct);
+        const lv_area_t screen = {0, 0, width - 1, height - 1};
+        (void)check_fit(lv_screen_active(), shot.name, &screen);
+        (void)check_fit(lv_layer_top(), shot.name, &screen);
     }
     return 0;
 }

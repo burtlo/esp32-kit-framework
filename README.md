@@ -65,7 +65,7 @@ kit lab promote lab03 --notes "..."     # keep the summary in docs/labs/evidence
 
 ## Screens on the PC, checked on every change
 
-`kit lab sim <lab>` (or `kit sim` in an app) draws a project's real screen code on the PC at a board's display size. Time is simulated, so the same code draws the same pixels on every run: `frames.txt` records a hash of each scene. `--save` keeps them as `sim/frames.<board>.txt`, and `--check` fails when any scene draws differently. `--compare <earlier render>` and `kit sim diff <before> <after>` write the changed scenes side by side (before, after, and the changed pixels in magenta) with a `report.html`. `kit lab sim-check` checks every lab on every board, and CI runs it (`.github/workflows/checks.yml`).
+`kit lab sim <lab>` (or `kit sim` in an app) draws a project's real screen code on the PC at a board's display size. Time is simulated, so the same code draws the same pixels on every run: `frames.txt` records a hash of each scene. `--save` keeps them as `sim/frames.<board>.txt`, and `--check` fails when any scene draws differently. `--compare <earlier render>` and `kit sim diff <before> <after>` write the changed scenes side by side (before, after, and the changed pixels in magenta) with a `report.html`. `kit lab sim-check` checks every lab on every board, and CI runs it (`.github/workflows/checks.yml`). Every render also fails when a label does not fit inside its parent or the screen (text running off a button or a panel); the offending labels are listed and kept in `overflow.txt` beside the pictures.
 
 A lab with `variants:` in `lab.yaml` runs each with `kit lab matrix <lab> --board <board>` and prints one comparison table; LAB-01 is the example.
 

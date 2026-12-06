@@ -48,6 +48,25 @@ class FrameHashTests(unittest.TestCase):
         self.assertTrue(sim.is_lab(sim.lab_folder("lab00")))
 
 
+class OverflowTests(unittest.TestCase):
+    """A label that does not fit its parent or the screen fails the render, with or without a baseline."""
+
+    def _finish(self, overflow: str) -> int:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = pathlib.Path(tmp)
+            (out / "frames.txt").write_text("home hash=0a0b0c0d\n", encoding="utf-8")
+            (out / "overflow.txt").write_text(overflow, encoding="utf-8")
+            return sim.finish(out, out, "", save=False, check=False, compare=None)
+
+    def test_overflow_lines_are_read_from_the_renderer(self):
+        line = 'SIM_OVERFLOW name=ready text="Count every" label=-21,105,176,122 inside=12,92,143,135'
+        self.assertEqual(sim.OVERFLOW_RE.findall("noise\n" + line + "\n"), [line[len("SIM_OVERFLOW "):]])
+
+    def test_overflow_fails_and_none_passes(self):
+        self.assertEqual(self._finish('name=ready text="Count" label=-21,105,176,122 inside=12,92,143,135\n'), 1)
+        self.assertEqual(self._finish(""), 0)
+
+
 class DiffTests(unittest.TestCase):
     def setUp(self):
         from PIL import Image

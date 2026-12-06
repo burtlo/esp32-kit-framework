@@ -34,6 +34,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 SOURCE = ROOT / "tools/sim"
 LABS = ROOT / "labs"
+OVERFLOW_RE = re.compile(r"^SIM_OVERFLOW (.*)$", re.MULTILINE)
 SHOT_RE = re.compile(r"SIM_SHOT name=(\S+) file=(.+?) width=(\d+) height=(\d+)(.*)$", re.MULTILINE)
 
 
@@ -179,6 +180,10 @@ def run(name: str, out_dir: Path | None = None, width: int = 320, height: int = 
     # LF on every system, so a baseline saved on Windows matches a render on Linux byte for byte.
     (out_dir / "frames.txt").write_text("\n".join(frame_lines(result.stdout)) + "\n", encoding="utf-8",
                                         newline="\n")
+    # Labels past their parent or the screen: kept beside the pictures, and a failed render (finish).
+    overflow = OVERFLOW_RE.findall(result.stdout)
+    (out_dir / "overflow.txt").write_text("".join(line + "\n" for line in overflow), encoding="utf-8",
+                                          newline="\n")
     for png in pngs:
         print(f"  {_shown(png)}")
     print(f"Contact sheet: {_shown(out_dir / 'contact-sheet.png')} (not committed)")
@@ -188,6 +193,13 @@ def run(name: str, out_dir: Path | None = None, width: int = 320, height: int = 
 def finish(folder: Path, out_dir: Path, board: str, save: bool, check: bool, compare: Path | None) -> int:
     """After a render: save or check the board's baseline, and diff against an earlier render."""
     status = 0
+    overflow_file = out_dir / "overflow.txt"
+    overflow = overflow_file.read_text(encoding="utf-8").splitlines() if overflow_file.is_file() else []
+    if overflow:
+        print(f"{len(overflow)} labels do not fit their parent or the screen:")
+        for line in overflow:
+            print(f"  {line}")
+        status = 1
     baseline = baseline_path(folder, board) if board else None
     if (save or check) and baseline is None:
         raise SimError("--save and --check keep one baseline per board type; use --board, not --size")

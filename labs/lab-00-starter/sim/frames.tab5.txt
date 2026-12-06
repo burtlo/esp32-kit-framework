@@ -1,4 +1,4 @@
 ready hash=252d79ce pool_used=7952 pool_biggest=251928 pool_frag=1
-pressed-1 hash=b155c2f5 pool_used=7964 pool_biggest=251900 pool_frag=1
-pressed-2 hash=18e0a907 pool_used=7964 pool_biggest=251900 pool_frag=1
-pressed-3 hash=f66cfdda pool_used=7964 pool_biggest=251900 pool_frag=1
+pressed-1 hash=bf621a72 pool_used=7948 pool_biggest=251920 pool_frag=1
+pressed-2 hash=18e0a907 pool_used=7976 pool_biggest=251920 pool_frag=1
+pressed-3 hash=f66cfdda pool_used=7976 pool_biggest=251920 pool_frag=1
