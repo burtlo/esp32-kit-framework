@@ -96,7 +96,8 @@ def build(folder: Path) -> Path:
     for command in ([cmake, "-S", str(SOURCE), "-B", str(out), "-DCMAKE_BUILD_TYPE=Release",
                      f"-DLVGL_DIR={lvgl.as_posix()}", f"-DLAB_SIM={(folder / 'sim').as_posix()}", *configure],
                     [cmake, "--build", str(out), "-j", "8"]):
-        result = subprocess.run(command, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        result = subprocess.run(command, env=env, text=True, encoding="utf-8", errors="replace",
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         if result.returncode:
             raise SimError(result.stdout[-6000:])
     exe = out / ("lab_sim.exe" if (out / "lab_sim.exe").is_file() else "lab_sim")
@@ -163,6 +164,7 @@ def run(name: str, out_dir: Path | None = None, width: int = 320, height: int = 
     out_dir = out_dir or default / stamp
     out_dir.mkdir(parents=True, exist_ok=True)
     result = subprocess.run([str(exe), str(out_dir), str(width), str(height)], text=True,
+                            encoding="utf-8", errors="replace",
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
     if result.returncode:
         raise SimError(f"the renderer stopped (exit {result.returncode}):\n{result.stdout[-3000:]}")

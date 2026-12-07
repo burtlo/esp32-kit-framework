@@ -42,6 +42,27 @@ static uint32_t frame_hash(const uint8_t *bytes, size_t count)
     return hash;
 }
 
+/* Up to 40 bytes of a label's text for a SIM_OVERFLOW line: never cuts a UTF-8 character (an
+ * LVGL symbol is three bytes), and a quote, backslash or line break becomes a space so the line
+ * stays one line the tools can read. */
+static void overflow_text(const char *text, char *out, size_t size)
+{
+    size_t n = 0;
+    if (text) {
+        while (text[n] && n + 1 < size)
+            ++n;
+        /* Cut inside a character: back off to its first byte, so the character is left out. */
+        if (text[n])
+            while (n > 0 && ((unsigned char)text[n] & 0xC0) == 0x80)
+                --n;
+    }
+    for (size_t i = 0; i < n; ++i) {
+        const char c = text[i];
+        out[i] = (c == '"' || c == '\\' || c == '\n' || c == '\r') ? ' ' : c;
+    }
+    out[n] = '\0';
+}
+
 /* Prints every visible label under obj that is not inside its parent and the screen. */
 static int check_fit(lv_obj_t *obj, const char *scene, const lv_area_t *screen)
 {
@@ -60,9 +81,10 @@ static int check_fit(lv_obj_t *obj, const char *scene, const lv_area_t *screen)
         if (inside.x2 > screen->x2) inside.x2 = screen->x2;
         if (inside.y2 > screen->y2) inside.y2 = screen->y2;
         if (label.x1 < inside.x1 || label.y1 < inside.y1 || label.x2 > inside.x2 || label.y2 > inside.y2) {
-            const char *text = lv_label_get_text(obj);
-            printf("SIM_OVERFLOW name=%s text=\"%.40s\" label=%ld,%ld,%ld,%ld inside=%ld,%ld,%ld,%ld\n", scene,
-                   text ? text : "", (long)label.x1, (long)label.y1, (long)label.x2, (long)label.y2,
+            char text[41];
+            overflow_text(lv_label_get_text(obj), text, sizeof(text));
+            printf("SIM_OVERFLOW name=%s text=\"%s\" label=%ld,%ld,%ld,%ld inside=%ld,%ld,%ld,%ld\n", scene,
+                   text, (long)label.x1, (long)label.y1, (long)label.x2, (long)label.y2,
                    (long)inside.x1, (long)inside.y1, (long)inside.x2, (long)inside.y2);
             ++found;
         }
