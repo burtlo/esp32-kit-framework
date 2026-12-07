@@ -49,7 +49,8 @@ The relay's own messages have a `type` starting with `room`: pages get
 
 Limits: 8 pages a room; a page sends at most 2,560 bytes a message (what `kit_link` takes), a board
 up to 16 KB. A board that sends nothing for 30 s is dropped; `kit_link` pings every 10 s and sends
-`{"type":"alive"}` when quiet. One board a room: a board that joins again replaces the old link.
+`{"type":"alive"}` when quiet. A page that stops reading (a laptop gone to sleep) is dropped once a
+message to it has waited 5 s, so it never holds up the board or the other pages. One board a room: a board that joins again replaces the old link.
 
 ## On the internet
 

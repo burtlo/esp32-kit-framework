@@ -12,6 +12,7 @@ import json
 import os
 import socket
 import struct
+import sys
 import threading
 from urllib.parse import urlsplit
 
@@ -27,6 +28,17 @@ def accept_key(client_key: str) -> str:
 def is_upgrade(headers) -> bool:
     return (headers.get("Upgrade", "").lower() == "websocket"
             and "upgrade" in headers.get("Connection", "").lower())
+
+
+def limit_sends(sock: socket.socket, seconds: float) -> None:
+    """Makes a send that cannot finish within seconds fail, while reads on the socket still wait
+    with no limit. Socket timeouts cover both, so this sets the operating system's send timeout."""
+    if sys.platform == "win32":
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_SNDTIMEO, int(seconds * 1000))
+    else:
+        whole = int(seconds)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_SNDTIMEO,
+                        struct.pack("ll", whole, int((seconds - whole) * 1_000_000)))
 
 
 class WebSocketClosed(Exception):
@@ -101,7 +113,13 @@ class WebSocket:
             try:
                 self.sock.sendall(header + payload)
             except OSError as error:
+                # A send that failed or ran out of time leaves the stream broken part way through a
+                # frame: shut the socket, so the thread reading it ends and the room lets it go.
                 self.closed = True
+                try:
+                    self.sock.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
                 raise WebSocketClosed() from error
 
     def send_text(self, text: str) -> None:

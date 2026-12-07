@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import parse_qs, urlsplit
 
-from websocket import OP_BINARY, OP_TEXT, WebSocket, WebSocketClosed, accept_key
+from websocket import OP_BINARY, OP_TEXT, WebSocket, WebSocketClosed, accept_key, limit_sends
 
 # kit_link takes messages of up to 2.5 KB (kit_link_core::kMaxPayload); a page sends at most that.
 MAX_TO_BOARD = 2560
@@ -36,6 +36,9 @@ MAX_TO_BOARD = 2560
 MAX_FROM_BOARD = 16 * 1024 + 256
 MAX_PAGES = 8
 IDLE_TIMEOUT_S = 30.0
+# A page that stops reading (a laptop gone to sleep) is dropped once one send to it has waited this
+# long, so it never holds up the board's messages to the other pages or keeps its place in the room.
+SEND_TIMEOUT_S = 5.0
 
 
 def message_type(opcode: int, payload: bytes) -> str:
@@ -192,15 +195,21 @@ class Hub:
             self.log(f"room {room.name} page->board {kind} {len(payload)} B: no board")
             return
         sent = 0
+        failed = []
         for target in targets:
             try:
                 target.send(opcode, payload)
                 sent += 1
             except (WebSocketClosed, OSError):
-                pass
+                failed.append(target)
         with self._lock:
             room.relayed += sent
             room.dropped += len(targets) - sent
+        # A page that could not take a message (gone, or stopped reading for SEND_TIMEOUT_S) leaves
+        # the room now: its own reader thread may not wake until the page's connection ends.
+        if role == "board":
+            for page in failed:
+                self.leave(room, page, "page")
         direction = "board->pages" if role == "board" else "page->board"
         if kind != "alive":
             self.log(f"room {room.name} {direction} {kind} {len(payload)} B to {sent}/{len(targets)}")
@@ -250,6 +259,8 @@ class Hub:
         handler.close_connection = True
         # Browsers never ping, so only the board has a read timeout.
         handler.connection.settimeout(IDLE_TIMEOUT_S if role == "board" else None)
+        if role == "page":
+            limit_sends(handler.connection, SEND_TIMEOUT_S)
         ws = WebSocket(handler.rfile, handler.connection)
         if role == "board":
             self.join_board(room, ws)

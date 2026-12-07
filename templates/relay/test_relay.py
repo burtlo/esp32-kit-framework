@@ -5,9 +5,11 @@
 from __future__ import annotations
 
 import json
+import socket
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -19,7 +21,8 @@ if str(HERE) not in sys.path:
 
 import fake_board  # noqa: E402
 import relay  # noqa: E402
-from rooms import MAX_PAGES, MAX_TO_BOARD, Hub, board_token  # noqa: E402
+import rooms  # noqa: E402
+from rooms import MAX_FROM_BOARD, MAX_PAGES, MAX_TO_BOARD, Hub, board_token  # noqa: E402
 from websocket import OP_BINARY, Client, WebSocketClosed  # noqa: E402
 
 
@@ -125,6 +128,25 @@ class RelayTests(unittest.TestCase):
             while True:
                 page.receive()
         self.assertEqual(self.next_of(board, "room"), {"type": "room", "pages": 0})
+
+    def test_a_page_that_stops_reading_is_dropped_and_the_others_still_get_messages(self):
+        rooms.SEND_TIMEOUT_S = 0.5
+        self.addCleanup(setattr, rooms, "SEND_TIMEOUT_S", 5.0)
+        board = self.board()
+        stuck = self.page()  # never reads again
+        stuck.sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+        reader = self.page()
+        while self.next_of(reader, "room")["pages"] != 2:
+            pass
+        piece = b"x" * (MAX_FROM_BOARD - 256)
+        deadline = time.monotonic() + 30
+        while self.hub.stats()["board-1"]["pages"] == 2:
+            self.assertLess(time.monotonic(), deadline, "the stuck page was never dropped")
+            board.send_binary(piece)
+            while reader.receive()[0] != OP_BINARY:  # keep this page reading
+                pass
+        board.send_json({"type": "after"})
+        self.assertEqual(self.next_of(reader, "after"), {"type": "after"})
 
     def test_on_message_sees_every_message(self):
         seen = []
