@@ -69,7 +69,9 @@ struct Stats {
     uint32_t sent;
     uint32_t dropped; /* queue overflow, too large, or out of order */
     uint32_t reconnects;
-    unsigned stackFree; /* the client task's lowest free stack, bytes; 0 before it runs */
+    /* The link task's lowest free stack in bytes, seen at its events and kept across restarts;
+     * 0 before its first event. */
+    unsigned stackFree;
 };
 Stats stats();
 

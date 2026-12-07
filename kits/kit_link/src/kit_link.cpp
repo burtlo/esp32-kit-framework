@@ -49,6 +49,17 @@ std::atomic<uint32_t> s_closedAtMs{0};
  * small {"type":"alive"} so a relay's quiet limit never drops it. The client's own ping was not
  * enough while frames kept arriving. */
 std::atomic<uint32_t> s_lastSendMs{0};
+/* The link task's lowest free stack in bytes, read on that task itself: the client deletes and
+ * makes its task again on every restart, so a handle kept elsewhere would point at a dead task. */
+std::atomic<uint32_t> s_stackFree{0};
+
+void note_stack()
+{
+    const uint32_t free = static_cast<uint32_t>(uxTaskGetStackHighWaterMark(nullptr)) * sizeof(StackType_t);
+    uint32_t seen = s_stackFree.load();
+    while ((seen == 0 || free < seen) && !s_stackFree.compare_exchange_weak(seen, free)) {
+    }
+}
 
 uint32_t now_ms()
 {
@@ -116,6 +127,7 @@ void on_data(const esp_websocket_event_data_t *event)
 
 void on_event(void *, esp_event_base_t, int32_t id, void *data)
 {
+    note_stack(); /* events run on the link task */
     switch (id) {
     case WEBSOCKET_EVENT_BEFORE_CONNECT:
         set_state(State::Connecting);
@@ -198,6 +210,32 @@ bool send(int opcode, const void *data, size_t length, int timeoutMs)
     return true;
 }
 
+/* Undoes a start() that failed part way, so a later start() can try again. */
+void free_all(core::Slot *slots, uint8_t *frame)
+{
+    if (s_timer) {
+        lv_timer_delete(s_timer); /* the caller of start() holds the display lock */
+        s_timer = nullptr;
+    }
+    if (s_client) {
+        (void)esp_websocket_client_destroy(s_client);
+        s_client = nullptr;
+    }
+    delete s_queue;
+    s_queue = nullptr;
+    delete s_assembler;
+    s_assembler = nullptr;
+    heap_caps_free(slots);
+    heap_caps_free(frame);
+    heap_caps_free(s_out);
+    s_out = nullptr;
+    if (s_queueLock) {
+        vSemaphoreDelete(s_queueLock);
+        s_queueLock = nullptr;
+    }
+    s_state.store(State::Off);
+}
+
 } /* namespace */
 
 const char *state_name(State state)
@@ -239,6 +277,7 @@ bool start(const Options &options)
     s_queueLock = xSemaphoreCreateMutex();
     if (!slots || !frame || !s_out || !s_queueLock) {
         std::printf("KIT_LINK_FAILED reason=no_psram\n");
+        free_all(slots, frame);
         return false;
     }
     s_queue = new core::Queue(slots, core::kDepth);
@@ -260,6 +299,7 @@ bool start(const Options &options)
     s_client = esp_websocket_client_init(&config);
     if (!s_client) {
         std::printf("KIT_LINK_FAILED reason=init\n");
+        free_all(slots, frame);
         return false;
     }
     (void)esp_websocket_register_events(s_client, WEBSOCKET_EVENT_ANY, on_event, nullptr);
@@ -267,6 +307,7 @@ bool start(const Options &options)
     set_state(State::Connecting);
     if (!s_timer || esp_websocket_client_start(s_client) != ESP_OK) {
         std::printf("KIT_LINK_FAILED reason=start\n");
+        free_all(slots, frame);
         return false;
     }
     return true;
@@ -296,11 +337,7 @@ Stats stats()
     }
     out.dropped = queueDropped + s_tooLarge.load();
     out.reconnects = s_reconnects.load();
-    static TaskHandle_t task = nullptr;
-    if (!task)
-        task = xTaskGetHandle(kTaskName);
-    if (task)
-        out.stackFree = static_cast<unsigned>(uxTaskGetStackHighWaterMark(task)) * sizeof(StackType_t);
+    out.stackFree = s_stackFree.load();
     return out;
 }
 
