@@ -6,7 +6,7 @@ It began as a one-time copy of the reusable parts of Family Link, a private proj
 
 ## Start
 
-1. Install [ESP-IDF v5.4.2](https://docs.espressif.com/projects/esp-idf/en/v5.4.2/) and, for 32-bit host tests on Windows, MSYS2's mingw32 compiler (`pacman -S mingw-w64-i686-gcc mingw-w64-i686-cmake mingw-w64-i686-ninja`).
+1. Install [ESP-IDF v5.4.2](https://docs.espressif.com/projects/esp-idf/en/v5.4.2/) with its component manager at 2.5.2 or later (`python -m pip install -U "idf-component-manager>=2.5.2,<3"` in ESP-IDF's Python; older ones stop on the board kits' paths) and, for 32-bit host tests on Windows, MSYS2's mingw32 compiler (`pacman -S mingw-w64-i686-gcc mingw-w64-i686-cmake mingw-w64-i686-ninja`).
 2. `kit.cmd install` (Windows) or `./kit.sh install`: the host Python environment in `.venv` and the pinned LVGL release. Below, `kit` means either launcher; `pip install -e .` puts a real `kit` on PATH.
 3. Copy `config/local.example.yaml` to `config/local.yaml`; add your boards by USB serial (`kit devices` lists them).
 4. `kit test`: the kits on real LVGL, the tools and the labs, all on the PC.

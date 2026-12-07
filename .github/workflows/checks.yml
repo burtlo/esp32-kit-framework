@@ -93,6 +93,16 @@ jobs:
           key: idf-components-${{ matrix.board }}-${{ hashFiles('**/idf_component.yml') }}
           restore-keys: idf-components-${{ matrix.board }}-
 
+      # The image's component manager is older than 2.5: it treats one kit reached by two relative
+      # paths as two components, and stops on a Kconfig rule in a registry manifest it cannot read
+      # yet. The framework needs 2.5.2 or later (README).
+      - name: Update the component manager
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh" > /dev/null
+          python -m pip install --quiet --upgrade "idf-component-manager>=2.5.2,<3"
+          python -m idf_component_manager version
+
       # The template has placeholders, so CI builds an app made from it, as a demo repository starts.
       - name: Build every lab and a new app
         shell: bash
