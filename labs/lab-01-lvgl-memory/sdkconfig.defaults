@@ -1,4 +1,4 @@
-# BOX-3 only, read after boards/box3/sdkconfig.defaults. Memory and display settings are Family Link's BOX-3 baseline, so the
+# BOX-3 only, read after boards/box3/sdkconfig.defaults. Memory and display settings are the measured BOX-3 baseline, so the
 # allocator is the only thing a variant changes. variants/<name>.defaults picks the allocator.
 CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=65536
 CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y

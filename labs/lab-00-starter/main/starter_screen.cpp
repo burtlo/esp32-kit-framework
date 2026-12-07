@@ -69,7 +69,11 @@ void StarterViewController::viewWasRemoved()
 
 void StarterViewController::showCount()
 {
-    if (count_)
+    if (!count_)
+        return;
+    if (presses_ == 1)
+        lv_label_set_text_static(count_, starter_copy::kCountOnce);
+    else
         lv_label_set_text_fmt(count_, starter_copy::kCountFormat, presses_);
 }
 

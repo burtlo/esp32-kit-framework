@@ -23,7 +23,7 @@ struct Options {
     unsigned lvglTaskStack = 8192;
     unsigned screenshotQueue = 4; /* frames held while being sent; 0 turns checkpoint screenshots off */
     /* BOX-3 draw buffer (kit_board::display_start): 0 keeps the board default of 16 lines.
-     * A lab that measures drawing sets the values its app uses (Family Link used 40, double). */
+     * A lab that measures drawing sets the values its app uses (the first app on these boards used 40, double). */
     unsigned drawLines = 0;
     bool doubleBuffer = false;
 };

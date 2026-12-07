@@ -27,3 +27,7 @@ target_link_libraries(kit_sound_test PRIVATE m)
 add_executable(kit_probe_test "${KITS}/kit_probe/test_host/kit_probe_test.cpp")
 target_include_directories(kit_probe_test PRIVATE "${KITS}/kit_probe/include")
 target_compile_features(kit_probe_test PRIVATE cxx_std_14)
+
+add_executable(kit_link_test "${KITS}/kit_link/test_host/kit_link_test.cpp")
+target_include_directories(kit_link_test PRIVATE "${KITS}/kit_link/include")
+target_compile_features(kit_link_test PRIVATE cxx_std_14)

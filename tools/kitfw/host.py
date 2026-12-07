@@ -213,6 +213,41 @@ def build_type(name: str, data: dict | None = None) -> str:
                     "nor a board in config/local.yaml")
 
 
+# Kits that bring the network (keep in step with KIT_NETWORK_KITS in cmake/kit_project.cmake).
+NETWORK_KITS = ("kit_lab_net", "kit_link")
+
+
+def uses_network(project: Path) -> bool:
+    """True when the project lists a network kit in main/idf_component.yml, as cmake decides it."""
+    manifest = project / "main" / "idf_component.yml"
+    text = manifest.read_text(encoding="utf-8") if manifest.is_file() else ""
+    return any(kit in text for kit in NETWORK_KITS)
+
+
+def defaults_read(project: Path, board: str, extra: list[Path] | tuple = ()) -> list[Path]:
+    """Every file a build's sdkconfig comes from, in cmake/kit_project.cmake's order, plus the
+    project's Kconfig.projbuild (a new option is not always added to an existing sdkconfig)."""
+    network = [BOARDS_DIR / board / "sdkconfig.network.defaults"] if uses_network(project) else []
+    files = [BOARDS_DIR / board / "sdkconfig.defaults", *network, project / "sdkconfig.defaults",
+             project / f"sdkconfig.defaults.{board}", *extra, project / "main" / "Kconfig.projbuild"]
+    return [p for p in files if p.is_file()]
+
+
+def reset_stale_sdkconfig(out: Path, project: Path, board: str, extra: list[Path] | tuple = ()) -> bool:
+    """Removes out/sdkconfig when any file it came from changed since the last build, so the new
+    defaults apply. ESP-IDF keeps an existing sdkconfig's values over changed defaults, which
+    otherwise builds silently with the old settings. True when it reset."""
+    stamp = "\n".join(f"{p}\n{p.read_text(encoding='utf-8', errors='replace')}"
+                      for p in defaults_read(project, board, extra))
+    stamp_file = out / "defaults.stamp"
+    if stamp_file.is_file() and stamp_file.read_text(encoding="utf-8", errors="replace") == stamp:
+        return False
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "sdkconfig").unlink(missing_ok=True)
+    stamp_file.write_text(stamp, encoding="utf-8")
+    return True
+
+
 def wifi_for(board: Board, data: dict | None = None) -> tuple[str, str]:
     data = load_local() if data is None else data
     profile = (data.get("wifi") or {}).get(board.wifi) if board.wifi else None

@@ -17,7 +17,7 @@ namespace
 
 const char *kTag = "kit_lab_audio";
 constexpr size_t kBlock = 320;        /* 20 ms */
-constexpr float kInputGainDb = 42.0f; /* as Family Link recorded voice */
+constexpr float kInputGainDb = 42.0f; /* the level measured for recorded voice */
 
 /* kit_board::microphone() and speaker() make a new codec device on each call, so keep one of each. */
 esp_codec_dev_handle_t s_mic = nullptr;

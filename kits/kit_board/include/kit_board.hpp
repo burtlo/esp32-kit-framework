@@ -40,6 +40,7 @@ lv_display_t *display_start(unsigned lvglTaskStack, unsigned drawLines = 0, bool
 lv_indev_t *touch_input();
 bool display_lock(int timeoutMs);
 void display_unlock();
+/* On turns the backlight on at the last brightness_set() value (100 until one is set). */
 void backlight_on();
 void backlight_off();
 esp_err_t brightness_set(int percent);

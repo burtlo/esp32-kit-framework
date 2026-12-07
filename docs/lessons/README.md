@@ -18,6 +18,8 @@ Numbers come from Family Link's boards (ESP32-S3-BOX-3 and M5Stack Tab5) on ESP-
 | [Tab5: flash writes pause PSRAM](tab5-flash-writes.md) | The panel reads its frame buffer from PSRAM, so long flash writes flicker the screen |
 | [ESP-IDF version pinning](idf-version-pinning.md) | Build only on the exact IDF tag; registry components drift |
 | [Diagnostics are permanent](diagnostics-are-permanent.md) | Probes are features behind a setting, off by default, never throwaway logs |
+| [Tab5 Wi-Fi: the C6 reset is active-high](tab5-wifi-c6-reset.md) | esp_hosted's default reset polarity leaves the Tab5's Wi-Fi chip in reset; the board defaults set it right |
+| [USB serial drops bytes through stdout](usb-serial-drops-bytes.md) | Send data the host decodes with the driver's blocking write, a line at a time |
 | [Find boards by USB serial](boards-by-usb-serial.md) | Ports move; flash the board whose serial matches, never the one you assume |
 | [Tests people run by hand](interactive-tests.md) | Show the operator's step on the screen; run audio tests in separate rooms |
 

@@ -1,0 +1,15 @@
+# A lab: built on kits/kit_lab and run with kit lab (tools/kitfw/lab.py).
+# The board joins a relay room (templates/relay) with kit_link and answers pages in the room.
+document: kit-lab/v1
+name: lab02
+lab_id: LAB-02
+title: Board link
+boards: [box3, tab5]
+server:
+  # kit lab server lab02 runs the relay template; link: true gives each build its room and token.
+  path: templates/relay/relay.py
+  port: 8791
+  link: true
+run:
+  # A scripted run stops at LAB_DONE, or after this many seconds.
+  seconds: 90

@@ -1,0 +1,17 @@
+menu "LAB-02 board link"
+
+config LAB_LINK_ROOM
+    string "Relay room"
+    default ""
+    help
+        The relay room the board joins: the board's name in config/local.yaml. kit lab build fills it
+        when lab.yaml has server.link: true, in the build folder, never the repository.
+
+config LAB_LINK_TOKEN
+    string "Board token"
+    default ""
+    help
+        The room's board token from the relay's rooms file (build/labs/relay-rooms.json). Filled by
+        kit lab build in the build folder, never the repository.
+
+endmenu

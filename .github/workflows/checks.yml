@@ -1,0 +1,122 @@
+name: Checks
+
+# Host checks need no board: the kits' host tests on real LVGL (32-bit, as the boards are), the
+# tools' tests, and every lab's PC render against its saved frame hashes (kit lab sim-check).
+# Firmware builds every lab and the app template for each board in the pinned ESP-IDF container.
+# Docs-only changes run nothing. A demo repository copies the host job and points it at its app.
+on:
+  pull_request:
+    paths: &code
+      - "**"
+      - "!docs/**"
+      - "!**/*.md"
+  push:
+    branches:
+      - main
+    paths: *code
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      # The kits' host tests and the PC renderer build 32-bit (tools/kitfw/host_build.py).
+      - name: Install the 32-bit compiler
+        timeout-minutes: 5
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get install -y --no-install-recommends gcc-multilib g++-multilib cmake ninja-build
+
+      - name: Restore LVGL and the host builds
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/lvgl
+            build/host-tests
+            build/lab-sim
+          key: host-${{ runner.os }}-${{ hashFiles('tools/kitfw/fetch_lvgl.py', 'tests/host/**', 'tools/sim/**') }}
+          restore-keys: host-${{ runner.os }}-
+
+      - name: Install the host tools and LVGL
+        run: ./kit.sh install
+
+      - name: Host tests (kits, tools, labs)
+        run: ./kit.sh test
+
+      - name: PC renders against saved frame hashes
+        run: ./kit.sh lab sim-check --out artifacts/sim-check
+
+      # On a failure the renders and contact sheets show what changed. A render that differs only
+      # because this runner draws differently from the computer that saved the hashes needs its
+      # hashes saved again from these files (frames.txt in each folder).
+      - name: Keep the renders
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sim-check
+          path: artifacts/sim-check
+          if-no-files-found: ignore
+          retention-days: 14
+
+  firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container: espressif/idf:v5.4.2
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [box3, tab5]
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Restore ESP-IDF managed components
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/Espressif/ComponentManager
+          key: idf-components-${{ matrix.board }}-${{ hashFiles('**/idf_component.yml') }}
+          restore-keys: idf-components-${{ matrix.board }}-
+
+      # The image's component manager is older than 2.5: it treats one kit reached by two relative
+      # paths as two components, and stops on a Kconfig rule in a registry manifest it cannot read
+      # yet. The framework needs 2.5.2 or later (README).
+      - name: Update the component manager
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh" > /dev/null
+          python -m pip install --quiet --upgrade "idf-component-manager>=2.5.2,<3"
+          python -m idf_component_manager version
+
+      # The template has placeholders, so CI builds an app made from it, as a demo repository starts.
+      - name: Build every lab and a new app
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh" > /dev/null
+          set -e
+          ./kit.sh new app build/ci/new-app --name new_app --title "New app"
+          for folder in labs/*/ build/ci/new-app/; do
+            if [ -f "$folder/lab.yaml" ] && ! grep -Eq "boards:.*\b${{ matrix.board }}\b" "$folder/lab.yaml"; then
+              echo "skip $folder (not for ${{ matrix.board }})"
+              continue
+            fi
+            echo "::group::$folder for ${{ matrix.board }}"
+            idf.py -C "$folder" -B "build/ci/$(basename "$folder")-${{ matrix.board }}" \
+              -DKIT_BOARD=${{ matrix.board }} build
+            echo "::endgroup::"
+          done

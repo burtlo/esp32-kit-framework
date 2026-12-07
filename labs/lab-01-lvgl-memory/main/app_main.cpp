@@ -233,7 +233,7 @@ extern "C" void app_main(void)
     kit_lab::Options options;
     options.lab = "lab01";
     options.buildId = LAB_SOURCE_COMMIT;
-    /* As Family Link ran it: a 12 KB LVGL task and two 40-line draw buffers. */
+    /* As the first app on these boards ran it: a 12 KB LVGL task and two 40-line draw buffers. */
     options.lvglTaskStack = 12288;
     options.drawLines = 40;
     options.doubleBuffer = true;

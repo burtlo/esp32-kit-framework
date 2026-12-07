@@ -42,6 +42,7 @@ def build(app: Path, board: str, config: dict | None = None) -> Path:
     env, idf = kit_host.idf_environment(_config() if config is None else config)
     out = app / "build" / board
     out.mkdir(parents=True, exist_ok=True)
+    kit_host.reset_stale_sdkconfig(out, app, board)
     cmd = [*idf, "-C", str(app), "-B", str(out), f"-DKIT_BOARD={board}", f"-DIDF_TARGET={kind.target}",
            f"-DSDKCONFIG={out / 'sdkconfig'}", "build"]
     print(f"Building {app.name} for {kind.title} ({board}, {kind.target}) in {out}")

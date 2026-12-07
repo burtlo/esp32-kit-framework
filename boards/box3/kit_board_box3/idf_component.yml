@@ -1,4 +1,4 @@
-version: "1.0.0"
+version: "1.0.1"
 description: "ESP32-S3-BOX-3 board for kit_board"
 dependencies:
   idf: ">=5.4.0,<5.5.0"

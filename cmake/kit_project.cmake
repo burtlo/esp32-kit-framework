@@ -8,8 +8,11 @@
 #
 # Pick the board with -DKIT_BOARD=<type> (a folder under boards/; box3 when not given). This file
 #   - sets IDF_TARGET from boards/<type>/board.yaml;
-#   - reads boards/<type>/sdkconfig.defaults first, then the project's sdkconfig.defaults and
+#   - reads boards/<type>/sdkconfig.defaults first, then boards/<type>/sdkconfig.network.defaults
+#     when the project uses the network, then the project's sdkconfig.defaults and
 #     sdkconfig.defaults.<type>, then any KIT_SDKCONFIG_EXTRA files (the kit tool's overlays);
+#     a project uses the network when it sets KIT_NETWORK or lists a network kit (KIT_NETWORK_KITS)
+#     in main/idf_component.yml;
 #   - keeps sdkconfig in the build folder unless SDKCONFIG is given, so boards never share one;
 #   - puts the board's component on the component path and records the board for kit_board;
 #   - keeps one dependency lock per board (dependencies.lock.<type>).
@@ -40,6 +43,21 @@ endif()
 set(IDF_TARGET "${KIT_BOARD_TARGET}" CACHE STRING "From boards/${KIT_BOARD}/board.yaml" FORCE)
 
 set(_kit_defaults "${KIT_BOARD_DIR}/sdkconfig.defaults")
+# Network kits (keep in step with NETWORK_KITS in tools/kitfw/host.py).
+set(KIT_NETWORK_KITS kit_lab_net kit_link)
+if(NOT DEFINED KIT_NETWORK AND EXISTS "${CMAKE_SOURCE_DIR}/main/idf_component.yml")
+    file(READ "${CMAKE_SOURCE_DIR}/main/idf_component.yml" _kit_manifest)
+    set(KIT_NETWORK OFF)
+    foreach(_kit_net ${KIT_NETWORK_KITS})
+        string(FIND "${_kit_manifest}" "${_kit_net}" _kit_found)
+        if(NOT _kit_found EQUAL -1)
+            set(KIT_NETWORK ON)
+        endif()
+    endforeach()
+endif()
+if(KIT_NETWORK AND EXISTS "${KIT_BOARD_DIR}/sdkconfig.network.defaults")
+    list(APPEND _kit_defaults "${KIT_BOARD_DIR}/sdkconfig.network.defaults")
+endif()
 foreach(_kit_file "${CMAKE_SOURCE_DIR}/sdkconfig.defaults" "${CMAKE_SOURCE_DIR}/sdkconfig.defaults.${KIT_BOARD}")
     if(EXISTS "${_kit_file}")
         list(APPEND _kit_defaults "${_kit_file}")

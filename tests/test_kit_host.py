@@ -82,5 +82,71 @@ class ResolveTests(unittest.TestCase):
         self.assertIn("serial=FFFF", text)
 
 
+class StaleSdkconfigTests(unittest.TestCase):
+    """ESP-IDF keeps an existing sdkconfig over changed defaults; the kit tool starts it again."""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        base = pathlib.Path(self.tmp.name)
+        self.project, self.out = base / "app", base / "app" / "build" / "box3"
+        (self.project / "main").mkdir(parents=True)
+        (self.project / "sdkconfig.defaults").write_text("CONFIG_A=y\n", encoding="utf-8")
+        self.out.mkdir(parents=True)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _built(self):
+        (self.out / "sdkconfig").write_text("CONFIG_A=y\n", encoding="utf-8")
+
+    def test_first_build_and_unchanged_defaults(self):
+        self.assertTrue(kit_host.reset_stale_sdkconfig(self.out, self.project, "box3"))
+        self._built()
+        self.assertFalse(kit_host.reset_stale_sdkconfig(self.out, self.project, "box3"))
+        self.assertTrue((self.out / "sdkconfig").is_file())
+
+    def test_changed_project_defaults_reset(self):
+        kit_host.reset_stale_sdkconfig(self.out, self.project, "box3")
+        self._built()
+        (self.project / "sdkconfig.defaults").write_text("CONFIG_A=n\n", encoding="utf-8")
+        self.assertTrue(kit_host.reset_stale_sdkconfig(self.out, self.project, "box3"))
+        self.assertFalse((self.out / "sdkconfig").exists())
+
+    def test_new_board_file_overlay_and_kconfig_reset(self):
+        kit_host.reset_stale_sdkconfig(self.out, self.project, "box3")
+        self._built()
+        (self.project / "sdkconfig.defaults.box3").write_text("CONFIG_B=y\n", encoding="utf-8")
+        self.assertTrue(kit_host.reset_stale_sdkconfig(self.out, self.project, "box3"))
+        self._built()
+        overlay = self.out.parent / "box3.network.defaults"
+        overlay.write_text("CONFIG_C=\"x\"\n", encoding="utf-8")
+        self.assertTrue(kit_host.reset_stale_sdkconfig(self.out, self.project, "box3", [overlay]))
+        self._built()
+        (self.project / "main" / "Kconfig.projbuild").write_text("menu \"x\"\nendmenu\n", encoding="utf-8")
+        self.assertTrue(kit_host.reset_stale_sdkconfig(self.out, self.project, "box3", [overlay]))
+
+    def test_board_defaults_are_read_first(self):
+        read = kit_host.defaults_read(self.project, "box3")
+        self.assertEqual(read[0], kit_host.BOARDS_DIR / "box3" / "sdkconfig.defaults")
+
+    def test_network_projects_read_the_board_network_defaults(self):
+        network = kit_host.BOARDS_DIR / "tab5" / "sdkconfig.network.defaults"
+        self.assertTrue(network.is_file())
+        self.assertNotIn(network, kit_host.defaults_read(self.project, "tab5"))
+        (self.project / "main" / "idf_component.yml").write_text(
+            "dependencies:\n  kit_lab_net:\n    path: ../kits/kit_lab_net\n", encoding="utf-8")
+        read = kit_host.defaults_read(self.project, "tab5")
+        self.assertEqual(read[:2], [kit_host.BOARDS_DIR / "tab5" / "sdkconfig.defaults", network])
+
+    def test_tab5_wifi_settings_live_in_the_network_file(self):
+        plain = (kit_host.BOARDS_DIR / "tab5" / "sdkconfig.defaults").read_text(encoding="utf-8")
+        network = (kit_host.BOARDS_DIR / "tab5" / "sdkconfig.network.defaults").read_text(encoding="utf-8")
+        self.assertNotIn("ESP_HOSTED", plain)
+        for line in ("CONFIG_ESP_HOSTED_SDIO_RESET_ACTIVE_HIGH=y", "CONFIG_ESP_HOSTED_CLI_ENABLED=n",
+                     "CONFIG_ESP_HOSTED_MEMPOOL_PREFER_SPIRAM=y", "CONFIG_ESP32P4_TAB5_C6_BOARD=y"):
+            self.assertIn(line, network)
+
+
 if __name__ == "__main__":
     unittest.main()

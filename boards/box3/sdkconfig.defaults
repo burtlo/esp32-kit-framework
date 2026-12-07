@@ -11,6 +11,6 @@ CONFIG_SPIRAM_BOOT_INIT=y
 CONFIG_SPIRAM_USE_MALLOC=y
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
 CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
-# Display as Family Link measured it (40 lines, single buffer; see docs/lessons/box3-display.md).
+# Display as first measured on these boards (40 lines, single buffer; see docs/lessons/box3-display.md).
 CONFIG_BSP_LCD_DRAW_BUF_HEIGHT=40
 CONFIG_BSP_LCD_DRAW_BUF_DOUBLE=n

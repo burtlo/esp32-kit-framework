@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay room</title>
+<style>
+  body { font: 14px system-ui, sans-serif; margin: 16px; max-width: 760px; }
+  #state { font-weight: 600; }
+  #log { white-space: pre-wrap; font: 12px ui-monospace, monospace; border-top: 1px solid #ccc; padding-top: 8px; }
+  input[type=text] { width: 100%; box-sizing: border-box; font: 13px ui-monospace, monospace; }
+  .row { display: flex; gap: 8px; margin: 8px 0; align-items: center; }
+</style>
+<h1>Room <span id="room"></span></h1>
+<p>Link: <span id="state">connecting</span> &middot; board <span id="board">unknown</span> &middot; pages <span id="pages">0</span></p>
+<div class="row"><button id="ping">Ping the board</button><span id="rtt"></span></div>
+<div class="row"><input type="text" id="text" value='{"type":"hello"}'><button id="send">Send</button></div>
+<div class="row"><label>Send a file as binary <input type="file" id="file"></label></div>
+<div id="log"></div>
+<script>
+// The relay serves this page at /link/<room>?key=<page key>; it joins the same room as a page.
+const room = location.pathname.split('/')[2];
+const key = new URLSearchParams(location.search).get('key') || '';
+const MAX_BYTES = 2560; // what kit_link takes in one message
+document.getElementById('room').textContent = room;
+const log = (line) => {
+  const box = document.getElementById('log');
+  box.textContent = new Date().toLocaleTimeString() + '  ' + line + '\n' + box.textContent.slice(0, 20000);
+};
+const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
+const ws = new WebSocket(`${scheme}://${location.host}/link/${room}/page?key=${encodeURIComponent(key)}`);
+ws.binaryType = 'arraybuffer';
+ws.onopen = () => document.getElementById('state').textContent = 'joined';
+ws.onclose = () => document.getElementById('state').textContent = 'closed (reload to join again)';
+ws.onmessage = (event) => {
+  if (typeof event.data !== 'string') { log(`binary ${event.data.byteLength} B`); return; }
+  let message;
+  try { message = JSON.parse(event.data); } catch { log(event.data); return; }
+  if (message.type === 'room') {
+    document.getElementById('board').textContent = message.board ? 'in the room' : 'not in the room';
+    document.getElementById('pages').textContent = message.pages;
+  } else if (message.type === 'pong' && message.t) {
+    document.getElementById('rtt').textContent = `${Math.round(performance.now() - message.t)} ms round trip`;
+  } else if (message.type !== 'alive') {
+    log(event.data);
+  }
+};
+document.getElementById('ping').onclick = () => ws.send(JSON.stringify({type: 'ping', t: performance.now()}));
+document.getElementById('send').onclick = () => ws.send(document.getElementById('text').value);
+document.getElementById('file').onchange = async (event) => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  if (file.size > MAX_BYTES) { log(`Unable to send ${file.name}: ${file.size} B, the board takes at most ${MAX_BYTES} B`); return; }
+  ws.send(await file.arrayBuffer());
+  log(`sent ${file.name}, ${file.size} B`);
+};
+</script>
+</html>

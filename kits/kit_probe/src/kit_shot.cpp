@@ -80,6 +80,18 @@ void hold_logs(bool hold)
     std::fflush(stdout);
 }
 
+constexpr int kStallMs = 3000;
+
+/* Puts one whole line in the USB serial driver's TX ring, waiting up to kStallMs
+ * for room. The driver takes a line all or nothing, so a line is never cut.
+ * False when it did not fit in time (nobody is reading the port). While this
+ * waits it holds the driver's lock, so another task's raw printf (not ESP_LOG,
+ * which hold_logs keeps) can be dropped during a frame. */
+bool write_all(const char *text, size_t length)
+{
+    return usb_serial_jtag_write_bytes(text, length, pdMS_TO_TICKS(kStallMs)) == static_cast<int>(length);
+}
+
 /* Labels and names go on one space-separated line, so spaces become '_'. */
 void token(char *out, size_t size, const char *text)
 {
@@ -172,15 +184,27 @@ void stream(Frame &frame)
                 static_cast<long long>(esp_timer_get_time() / 1000));
     std::printf("KIT_SHOT BEGIN %lu %lu RGB565RLE %u %08lx\n", (unsigned long)width, (unsigned long)height,
                 (unsigned)total, (unsigned long)crc);
-    kit_shot_codec::encode_lines(source, chunk, line, [](const char *text, size_t length, unsigned seq) {
-        std::fwrite(text, 1, length, stdout);
+    /* Frame lines go straight to the driver and wait for room. Through stdout the
+     * driver's VFS layer drops bytes once its TX buffer has been full for 50 ms
+     * (usbjtag_tx_char_via_driver), which cut bytes out of lines and lost whole
+     * chunks whenever the host read slowly. A line that makes no progress for
+     * kStallMs ends the frame with FAIL. */
+    std::fflush(stdout);
+    usb_serial_jtag_wait_tx_done(pdMS_TO_TICKS(kStallMs));
+    bool sent = true;
+    kit_shot_codec::encode_lines(source, chunk, line, [&sent](const char *text, size_t length, unsigned seq) {
+        if (!sent)
+            return;
+        sent = write_all(text, length);
         /* Without a pause a long frame starves the idle task, and the task
          * watchdog prints its warning into the middle of a frame line. */
         if ((seq + 1) % 16 == 0)
             vTaskDelay(1);
     });
-    std::printf("KIT_SHOT END\n");
-    std::fflush(stdout);
+    if (sent)
+        write_all("KIT_SHOT END\n", 13); /* If this stalls too, the host times the frame out itself. */
+    else
+        write_all("\nKIT_SHOT FAIL stalled\n", 23); /* Best effort: the host stopped reading. */
     hold_logs(false);
     heap_caps_free(chunk);
     release(frame);

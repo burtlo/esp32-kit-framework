@@ -1,0 +1,5 @@
+version: "1.0.0"
+description: "Link kit: a WebSocket to a relay room, messages delivered on the LVGL task"
+dependencies:
+  idf: ">=5.4.0,<5.5.0"
+  espressif/esp_websocket_client: "1.4.0"

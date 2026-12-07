@@ -1,6 +1,6 @@
 # M5Stack Tab5: chip, flash, PSRAM, console and display settings every project on this board needs.
 # cmake/kit_project.cmake reads this first; a project's own sdkconfig.defaults (and
-# sdkconfig.defaults.tab5) come after it and win. Values as Family Link measured them.
+# sdkconfig.defaults.tab5) come after it and win. Values as measured on these boards.
 CONFIG_IDF_TARGET="esp32p4"
 CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
 CONFIG_ESPTOOLPY_HEADER_FLASHSIZE_UPDATE=y

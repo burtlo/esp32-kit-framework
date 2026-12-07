@@ -57,7 +57,7 @@ void setAuth(esp_http_client_handle_t client, const char *bearer)
     if (!client)
         return;
     if (bearer) {
-        // Session credentials run to 256 characters (Family Link sessions); room for that and "Bearer ".
+        // Room for a 256-character session credential and "Bearer ".
         char auth[kMaxBearer + 8];
         std::snprintf(auth, sizeof(auth), "Bearer %s", bearer);
         esp_http_client_set_header(client, "Authorization", auth);

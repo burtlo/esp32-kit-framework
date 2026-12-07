@@ -1,0 +1,5 @@
+joining hash=39187f0c pool_used=8164 pool_biggest=251532 pool_frag=1
+linked hash=3c6efa9f pool_used=8204 pool_biggest=251532 pool_frag=1
+message hash=772a380d pool_used=8224 pool_biggest=251532 pool_frag=1
+long-message hash=6d652556 pool_used=8288 pool_biggest=251444 pool_frag=1
+down hash=ba3a1c70 pool_used=8288 pool_biggest=251444 pool_frag=1

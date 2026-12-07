@@ -6,7 +6,7 @@ It began as a one-time copy of the reusable parts of Family Link, a private proj
 
 ## Start
 
-1. Install [ESP-IDF v5.4.2](https://docs.espressif.com/projects/esp-idf/en/v5.4.2/) and, for 32-bit host tests on Windows, MSYS2's mingw32 compiler (`pacman -S mingw-w64-i686-gcc mingw-w64-i686-cmake mingw-w64-i686-ninja`).
+1. Install [ESP-IDF v5.4.2](https://docs.espressif.com/projects/esp-idf/en/v5.4.2/) with its component manager at 2.5.2 or later (`python -m pip install -U "idf-component-manager>=2.5.2,<3"` in ESP-IDF's Python; older ones stop on the board kits' paths) and, for 32-bit host tests on Windows, MSYS2's mingw32 compiler (`pacman -S mingw-w64-i686-gcc mingw-w64-i686-cmake mingw-w64-i686-ninja`).
 2. `kit.cmd install` (Windows) or `./kit.sh install`: the host Python environment in `.venv` and the pinned LVGL release. Below, `kit` means either launcher; `pip install -e .` puts a real `kit` on PATH.
 3. Copy `config/local.example.yaml` to `config/local.yaml`; add your boards by USB serial (`kit devices` lists them).
 4. `kit test`: the kits on real LVGL, the tools and the labs, all on the PC.
@@ -43,8 +43,9 @@ Each kit may require only kits below it in this list (most require fewer); `kit 
 | [`kits/`](kits/README.md) | ESP-IDF components: `kit_core`, `kit_sound`, `kit_net`, `kit_ui`, `kit_board`, `kit_probe`, `kit_lab`, `kit_lab_net` |
 | [`boards/`](boards/) | One folder per board type: `board.yaml` (chip, display, title), `sdkconfig.defaults` (settings every project on it needs), `kit_board_<type>` |
 | [`cmake/`](cmake/) | `kit_project.cmake`, included by every project in place of ESP-IDF's `project.cmake` |
-| [`labs/`](labs/) | Experiments as small firmware projects with a scripted walk: `lab-00-starter` (copied by `kit new lab`) and `lab-01-lvgl-memory` (where LVGL's memory should live, measured) |
+| [`labs/`](labs/) | Experiments as small firmware projects with a scripted walk: `lab-00-starter` (copied by `kit new lab`), `lab-01-lvgl-memory` (where LVGL's memory should live, measured) and `lab-02-link` (a board in a relay room, talking to browser pages) |
 | [`templates/app/`](templates/app/README.md) | The app `kit new app` copies: board, root view controller, one screen, diagnostics off by default |
+| [`templates/relay/`](templates/relay/README.md) | The relay `kit new relay` copies: link rooms where a board (`kit_link`) and browser pages talk, a test page and a fake board; Python standard library only |
 | [`tools/kitfw/`](tools/kitfw/) | The `kit` command: boards and ESP-IDF (`host.py`), lab runner (`lab.py`), app builds (`app.py`), PC renderer (`sim.py`, with `tools/sim/`), screenshot decoder, memory and frame reports |
 | [`components/`](components/) | `idf_usb54`, the USB host shim Tab5 builds need on IDF 5.4.2 |
 | [`docs/lessons/`](docs/lessons/README.md) | What the boards, LVGL and ESP-IDF taught, one page per lesson |
@@ -54,12 +55,17 @@ Each kit may require only kits below it in this list (most require fewer); `kit 
 ## A lab, end to end
 
 ```
-kit new lab lab-02-scroll-speed --title "Scroll speed"
-kit lab sim lab02                       # screens on the PC
-kit lab run lab02 --board box-a         # build, flash, walk; serial log, memory CSV, screenshots, frames
-kit lab summary lab02                   # the run as Markdown
-kit lab promote lab02 --notes "..."     # keep the summary in docs/labs/evidence/ (raw runs stay local)
+kit new lab lab-03-scroll-speed --title "Scroll speed"
+kit lab sim lab03                       # screens on the PC
+kit lab sim lab03 --board box3 --save   # keep the frame hashes (sim/frames.box3.txt); --check compares
+kit lab run lab03 --board box-a         # build, flash, walk; serial log, memory CSV, screenshots, frames
+kit lab summary lab03                   # the run as Markdown
+kit lab promote lab03 --notes "..."     # keep the summary in docs/labs/evidence/ (raw runs stay local)
 ```
+
+## Screens on the PC, checked on every change
+
+`kit lab sim <lab>` (or `kit sim` in an app) draws a project's real screen code on the PC at a board's display size. Time is simulated, so the same code draws the same pixels on every run: `frames.txt` records a hash of each scene. `--save` keeps them as `sim/frames.<board>.txt`, and `--check` fails when any scene draws differently. `--compare <earlier render>` and `kit sim diff <before> <after>` write the changed scenes side by side (before, after, and the changed pixels in magenta) with a `report.html`. `kit lab sim-check` checks every lab on every board, and CI runs it (`.github/workflows/checks.yml`). Every render also fails when a label does not fit inside its parent or the screen (text running off a button or a panel); the offending labels are listed and kept in `overflow.txt` beside the pictures.
 
 A lab with `variants:` in `lab.yaml` runs each with `kit lab matrix <lab> --board <board>` and prints one comparison table; LAB-01 is the example.
 
